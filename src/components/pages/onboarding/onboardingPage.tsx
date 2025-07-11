@@ -6,6 +6,7 @@ import { Profile } from '@/types/_shared/profile'
 import { createMemberProfile } from '@/api/member'
 import { useRouter } from 'next/navigation'
 
+// TODO: 타입 위치 변경
 type Age = 'TEN' | 'TWENTY' | 'THIRTY' | 'OVER_FOURTY'
 type Gender = 'FEMALE' | 'MALE'
 
