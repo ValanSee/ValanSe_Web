@@ -73,7 +73,8 @@
 **상태별 처리**
 
 - **SSR**: `fetchDailyVoteByDateForServer(date)`, ISR `revalidate = 3600`
-- **404**: `date` 가 `yyyy-MM-dd` 가 아니거나 존재하지 않는 날짜 → API 호출 없이 `notFound()`. API 가 없음/미래/실패(null)를 돌려줘도 `notFound()`
+- **404**: `date` 가 `yyyy-MM-dd` 가 아니거나 존재하지 않는 날짜 → API 호출 없이 `notFound()`. API 가 없음·미래 날짜(404/204 → null)면 `notFound()`
+- **조회 실패**(네트워크·5xx): 404 로 접지 않고 throw → 첫 렌더는 500 (ISR 캐시 안 됨), 재생성 중 실패면 이전 페이지 유지. `generateMetadata` 도 같은 조회라 함께 실패
 - **메타데이터**: title `{질문} — {M월 D일} 오늘의 밸런스 결과`, description `{A} {a}% : {b}% {B}. …`, canonical `/today/{date}`
 
 ## 🔄 사용자 시나리오
@@ -102,7 +103,7 @@
 |---|---|
 | `aCount`/`bCount` null (정산 전) | 0 으로 취급 |
 | 미래 날짜 · 게임 없는 날짜 | 서버가 없음 응답 → 404 |
-| 네트워크 오류 (SSR) | 목록은 빈 상태, 상세는 404 |
+| 네트워크 오류 (SSR) | 목록은 빈 상태, 상세는 500 (404 로 1시간 캐시되지 않게 throw, 재생성 실패면 이전 페이지 유지) |
 
 ## 🔌 사용 API
 
