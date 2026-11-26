@@ -26,6 +26,7 @@ import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { fetchProfileThunk } from '@/store/thunks/memberThunks'
 import { getAccessToken } from '@/utils/tokenUtils'
+import { clearPendingVote, peekPendingVote } from '@/utils/authRedirect'
 import { cn } from '@/lib/utils'
 import { DESKTOP_PAGE_WIDE } from '@/constants/layout'
 import { EVENT_INQUIRY_FORM_URL } from '@/constants/url'
@@ -83,6 +84,20 @@ const toVoteCardData = (item: TrendingVoteItem): Vote => ({
   options: item.options.map((o) => ({ id: o.optionId, content: o.content })),
 })
 
+/**
+ * 로그인 후 홈으로 돌아왔을 때, 비로그인 때 오늘 카드에서 고른 선택지를 꺼낸다.
+ * 다른 투표의 pending 은 그 투표 페이지가 쓰도록 남겨 둔다.
+ * 오늘 이미 참여했으면(my) 상세와 같이 버린다 — 다시 누르면 취소될 수 있어서
+ */
+const readPendingDailyVote = (daily: DailyVoteToday) => {
+  const pending = peekPendingVote()
+  if (!pending || pending.voteId !== daily.voteId) return null
+  clearPendingVote()
+  if (daily.my) return null
+  if (!daily.options.some((o) => o.id === pending.optionId)) return null
+  return pending
+}
+
 const MainPage = ({
   initialTrending,
   initialLatest,
@@ -104,6 +119,11 @@ const MainPage = ({
   // 마감 처리를 이미 시작한 endsAt. 같은 게임으로 다시 마감 콜백이 와도 재조회 루프를 만들지 않는다
   const handledEndsAtRef = useRef(new Set<string>())
   const expiryRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 비로그인 때 오늘 카드에서 고른 선택지 — 로그인 후 홈으로 돌아와 카드가 한 번 제출한다
+  const [pendingDailyVote, setPendingDailyVote] = useState<{
+    voteId: number
+    optionId: number
+  } | null>(null)
   // 투표 404 후 다시 조회해도 같은 게임이거나 없으면 이번 세션은 trending 히어로로 대체
   const [dailyUnavailable, setDailyUnavailable] = useState(false)
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
@@ -160,6 +180,11 @@ const MainPage = ({
     return { status: 'ok', data: next }
   }, [])
 
+  const handlePendingVoteHandled = useCallback(
+    () => setPendingDailyVote(null),
+    [],
+  )
+
   // 자정 경과: 새 게임을 받을 때까지 간격을 늘려 가며 재시도 (마감된 게임·실패면 다시, 최대 횟수 후 멈춤)
   const retryExpiry = useCallback(
     async (attempt: number) => {
@@ -198,7 +223,13 @@ const MainPage = ({
   useEffect(() => {
     const loggedIn = !!getAccessToken()
     setIsLoggedIn(loggedIn)
-    if (loggedIn || initialDaily === undefined) void refetchDaily()
+    if (!loggedIn && initialDaily !== undefined) return
+    void refetchDaily().then((result) => {
+      // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
+      if (!loggedIn || result.status !== 'ok' || !result.data) return
+      const pending = readPendingDailyVote(result.data)
+      if (pending) setPendingDailyVote(pending)
+    })
   }, [initialDaily, refetchDaily])
 
   // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·마감·실패) trending 으로 대체
@@ -293,6 +324,12 @@ const MainPage = ({
                 isLoggedIn={isLoggedIn}
                 onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
                 onStale={() => void handleDailyStale(visibleDaily.voteId)}
+                pendingOptionId={
+                  pendingDailyVote?.voteId === visibleDaily.voteId
+                    ? pendingDailyVote.optionId
+                    : null
+                }
+                onPendingVoteHandled={handlePendingVoteHandled}
               />
               {visibleDaily.yesterday && (
                 <YesterdayResultStrip summary={visibleDaily.yesterday} />

@@ -9,6 +9,7 @@ import { trackEvent } from '@/lib/analytics'
 
 interface Options {
   voteId: number | string
+  /** 비로그인 투표 시 로그인 후 돌아올 경로 (pending vote 를 소비하는 화면) */
   detailHref: string
   onVoted?: (response: VoteResponse, optionId: number) => void
   /** 투표 API 에러를 호출부가 직접 처리할 때 true 를 돌려준다 (false/없음 → 기본 alert) */
@@ -33,7 +34,8 @@ export function useVoteAction({
   const [isVoting, setIsVoting] = useState(false)
 
   const submit = useCallback(
-    async (optionId: number) => {
+    /** afterLogin: 로그인 전에 고른 선택지를 로그인 후 자동 제출하는 경우 (GA after_login) */
+    async (optionId: number, { afterLogin = false } = {}) => {
       if (isVoting) return
       if (!getAccessToken()) {
         // 투표하려다 로그인 벽에 막힌 수 — 로그인 후 자동 제출되면 vote(after_login) 로 이어진다
@@ -58,6 +60,7 @@ export function useVoteAction({
             option_id: optionId,
             source: analytics?.source,
             category: analytics?.category,
+            ...(afterLogin && { after_login: true }),
           })
         }
       } catch (e) {
