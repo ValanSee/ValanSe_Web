@@ -6,6 +6,9 @@ export type PointType =
   | 'LIKE_RECEIVED'
   | 'HOT_ISSUE'
   | 'TITLE_PURCHASE'
+  | 'DAILY_VOTE'
+  | 'DAILY_WIN'
+  | 'DAILY_TIE'
   // forward-compat: 새 type이 추가되어도 컴파일 에러가 나지 않도록 string fallback
   | (string & {})
 

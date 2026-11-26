@@ -8,12 +8,16 @@ export interface VoteOption {
   vote_count: number
 }
 
+import type { DailyVoteStatus } from '@/types/dailyVote'
+
 // 투표 API 응답 타입
 export interface VoteResponse {
   totalVoteCount: number
   voteOptionId: number
   voteOptionCount: number
   voted: boolean
+  /** 오늘의 밸런스 투표일 때만 값이 있음 (일반 투표는 null/없음) */
+  daily?: DailyVoteStatus | null
 }
 
 // 투표/취소/재투표 API
