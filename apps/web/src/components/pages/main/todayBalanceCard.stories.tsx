@@ -63,6 +63,22 @@ export const Leading: Story = {
   args: { data: { ...base, todayACount: 70, todayBCount: 30 } },
 }
 
+// 받침 없는 선택지가 앞설 때 조사 '가' (바다가)
+export const LeadingNoBatchim: Story = {
+  args: {
+    data: {
+      ...base,
+      question: '평생 산에서 살기 vs 평생 바다에서 살기',
+      options: [
+        { id: OPTION_A, label: 'A', content: '산' },
+        { id: OPTION_B, label: 'B', content: '바다' },
+      ],
+      todayACount: 30,
+      todayBCount: 70,
+    },
+  },
+}
+
 // ② 투표 직후 (+3P 받음)
 export const JustVoted: Story = {
   args: {
