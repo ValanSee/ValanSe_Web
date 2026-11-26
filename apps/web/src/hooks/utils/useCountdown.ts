@@ -29,6 +29,8 @@ export function useCountdown(
     text: string
   } | null>(null)
   const onExpireRef = useRef(onExpire)
+  // onExpire 를 이미 호출한 endsAt (StrictMode 재마운트에도 endsAt 당 한 번만 호출)
+  const firedForRef = useRef<string | undefined>(undefined)
 
   useEffect(() => {
     onExpireRef.current = onExpire
@@ -39,21 +41,23 @@ export function useCountdown(
     const target = Date.parse(endsAt)
     if (Number.isNaN(target)) return
 
-    let expired = false
     let id: ReturnType<typeof setInterval> | undefined
 
     const tick = () => {
       const remaining = target - Date.now()
       setDisplay({ endsAt, text: formatRemaining(remaining) })
-      if (remaining <= 0 && !expired) {
-        expired = true
+      if (remaining <= 0) {
         if (id !== undefined) clearInterval(id)
-        onExpireRef.current?.()
+        if (firedForRef.current !== endsAt) {
+          firedForRef.current = endsAt
+          onExpireRef.current?.()
+        }
+        return true
       }
+      return false
     }
 
-    tick()
-    if (!expired) id = setInterval(tick, 1000)
+    if (!tick()) id = setInterval(tick, 1000)
     return () => {
       if (id !== undefined) clearInterval(id)
     }
