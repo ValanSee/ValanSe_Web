@@ -1,0 +1,67 @@
+import type { DailyVoteToday } from '@/types/dailyVote'
+
+/** 보상 칩 상태 — 비로그인 / 로그인·미참여 / 방금 포인트 받음 / 오늘 이미 참여 */
+export type TodayRewardState =
+  | 'guest'
+  | 'notParticipated'
+  | 'justRewarded'
+  | 'participated'
+
+/** 두 표를 반올림 퍼센트로. 합계 0 이면 0 : 0 */
+export function percent(a: number, b: number): [number, number] {
+  const total = a + b
+  if (total === 0) return [0, 0]
+  return [Math.round((a / total) * 100), Math.round((b / total) * 100)]
+}
+
+/** label 기준으로 A/B 선택지를 찾는다 (없으면 순서대로) */
+function optionsOf(t: DailyVoteToday) {
+  const a = t.options.find((o) => o.label === 'A') ?? t.options[0]
+  const b = t.options.find((o) => o.label === 'B') ?? t.options[1]
+  return { a, b }
+}
+
+/** 투표 전 메시지 — 오늘 표 기준 */
+export function beforeVoteMessage(t: DailyVoteToday): string {
+  const { todayACount: aCount, todayBCount: bCount } = t
+  if (aCount + bCount === 0) {
+    return '아직 아무도 안 골랐어요. 첫 표의 주인공이 되어보세요'
+  }
+  const [aPct, bPct] = percent(aCount, bCount)
+  if (Math.abs(aPct - bPct) <= 10) {
+    return `지금 ${aPct} : ${bPct} 초박빙! 당신의 한 표로 뒤집혀요`
+  }
+  const { a, b } = optionsOf(t)
+  const leader = aPct > bPct ? a : b
+  const leaderPct = Math.max(aPct, bPct)
+  return `지금 ${leader?.content ?? ''}가 ${leaderPct}%로 앞서는 중! 뒤집을 수 있을까요?`
+}
+
+/** 투표 후 메시지 — 내 선택지가 앞서는지/밀리는지/동률인지 (오늘 표 기준) */
+export function afterVoteMessage(t: DailyVoteToday, myOptionId: number): string {
+  const { a, b } = optionsOf(t)
+  const { todayACount: aCount, todayBCount: bCount } = t
+  if (aCount === bCount) return '지금 완벽한 동률! 자정에 최종 결과 공개'
+  const mineIsA = a?.id === myOptionId
+  const mine = mineIsA ? a : b
+  const myCount = mineIsA ? aCount : bCount
+  const otherCount = mineIsA ? bCount : aCount
+  const name = mine?.content ?? ''
+  return myCount > otherCount
+    ? `${name}파가 앞서고 있어요! 자정에 최종 결과 공개`
+    : `${name}파가 밀리고 있어요! 자정 전에 친구를 불러보세요`
+}
+
+/** 보상 칩 문구 */
+export function rewardChip(state: TodayRewardState): string {
+  switch (state) {
+    case 'guest':
+      return '로그인하고 투표하면 +3P'
+    case 'notParticipated':
+      return '투표하면 +3P'
+    case 'justRewarded':
+      return '+3P 받았어요 · MBTI별 결과 보기 ›'
+    case 'participated':
+      return '오늘 참여 완료 · MBTI별 결과 보기 ›'
+  }
+}

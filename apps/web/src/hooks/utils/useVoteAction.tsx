@@ -11,6 +11,8 @@ interface Options {
   voteId: number | string
   detailHref: string
   onVoted?: (response: VoteResponse, optionId: number) => void
+  /** 투표 API 에러를 호출부가 직접 처리할 때 true 를 돌려준다 (false/없음 → 기본 alert) */
+  onError?: (error: unknown) => boolean
   /** GA vote 이벤트 파라미터 — 어느 화면에서 투표했는지 */
   analytics?: { source: 'detail' | 'list' | 'home'; category?: string }
 }
@@ -24,6 +26,7 @@ export function useVoteAction({
   voteId,
   detailHref,
   onVoted,
+  onError,
   analytics,
 }: Options) {
   const goToLogin = useGoToLogin()
@@ -58,13 +61,14 @@ export function useVoteAction({
           })
         }
       } catch (e) {
+        if (onError?.(e)) return
         console.error('투표 실패:', e)
         alert('투표에 실패했습니다.')
       } finally {
         setIsVoting(false)
       }
     },
-    [voteId, detailHref, onVoted, analytics, isVoting, goToLogin],
+    [voteId, detailHref, onVoted, onError, analytics, isVoting, goToLogin],
   )
 
   return { submit, isVoting }
