@@ -7,11 +7,12 @@ export type TodayRewardState =
   | 'justRewarded'
   | 'participated'
 
-/** 두 표를 반올림 퍼센트로. 합계 0 이면 0 : 0 */
+/** 두 표를 반올림 퍼센트로. 합이 항상 100 이 되게 B 는 100 - A. 합계 0 이면 0 : 0 */
 export function percent(a: number, b: number): [number, number] {
   const total = a + b
   if (total === 0) return [0, 0]
-  return [Math.round((a / total) * 100), Math.round((b / total) * 100)]
+  const aPct = Math.round((a / total) * 100)
+  return [aPct, 100 - aPct]
 }
 
 /** 마지막 글자 받침 유무로 주격 조사(이/가)를 고른다. 한글이 아니면 '가' */

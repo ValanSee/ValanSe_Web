@@ -64,13 +64,23 @@ export default function DailyVotesPage() {
     }
   }
 
-  const statusOf = (date: string, it: DailyVoteAdminItem | undefined) => {
-    if (date === today) return '노출 중'
-    if (date < today) {
-      if (!it) return ''
-      return it.settled ? `정산 완료 ${it.aCount ?? 0}:${it.bCount ?? 0}` : '정산 대기'
+  /** 상태 문구. warn = 오늘인데 게임이 없음 (홈에 오늘의 밸런스가 안 나감) */
+  const statusOf = (
+    date: string,
+    it: DailyVoteAdminItem | undefined,
+  ): { label: string; warn?: boolean } => {
+    // 목록을 아직 못 받았으면(로딩·실패) 비어 있다고 단정하지 않는다
+    if (!it && (loading || error)) return { label: '' }
+    if (date === today) {
+      return it ? { label: '노출 중' } : { label: '비어 있음 ⚠', warn: true }
     }
-    return it ? '' : '— 자동 예정 (23:30 선정)'
+    if (date < today) {
+      if (!it) return { label: '비어 있었음' }
+      return {
+        label: it.settled ? `정산 완료 ${it.aCount ?? 0}:${it.bCount ?? 0}` : '정산 대기',
+      }
+    }
+    return { label: it ? '' : '— 자동 예정 (23:30 선정)' }
   }
 
   const modalItem = modalDate ? byDate.get(modalDate) : undefined
@@ -103,6 +113,7 @@ export default function DailyVotesPage() {
             {dates.map((date) => {
               const it = byDate.get(date)
               const editable = date > today
+              const status = statusOf(date, it)
               return (
                 <tr
                   key={date}
@@ -134,8 +145,12 @@ export default function DailyVotesPage() {
                       </span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-600">
-                    {statusOf(date, it)}
+                  <td
+                    className={`whitespace-nowrap px-3 py-2 ${
+                      status.warn ? 'font-medium text-amber-700' : 'text-gray-600'
+                    }`}
+                  >
+                    {status.label}
                   </td>
                   <td className="px-3 py-2">
                     {editable && (
