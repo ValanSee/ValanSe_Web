@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Icon } from '@/components/ui/icon'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/_shared/header'
 import SectionHeader from '@/components/_shared/sectionHeader'
@@ -15,9 +15,13 @@ import {
   type TrendingVoteItem,
 } from '@/api/pages/valanse/trendingVoteApi'
 import { fetchVotes } from '@/api/pages/valanse/balanseListapi'
+import { fetchDailyToday } from '@/api/dailyVote'
 import type { Vote } from '@/types/balanse/vote'
+import type { DailyVoteToday } from '@/types/dailyVote'
 import { useReportedContent } from '@/hooks/utils/useReportedContent'
 import HomeVoteCard from './homeVoteCard'
+import TodayBalanceCard from './todayBalanceCard'
+import YesterdayResultStrip from './yesterdayResultStrip'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { fetchProfileThunk } from '@/store/thunks/memberThunks'
@@ -28,15 +32,47 @@ import { EVENT_INQUIRY_FORM_URL } from '@/constants/url'
 
 interface MainPageProps {
   /** 서버 조회 결과. undefined 면 서버 조회 실패 → 클라이언트에서 조회 */
-  initialFeatured?: TrendingVoteItem | null
+  initialTrending?: TrendingVoteItem[]
   initialLatest?: Vote[]
+  /** 오늘의 밸런스. null = 오늘 게임 없음, undefined = 서버 조회 실패 */
+  initialDaily?: DailyVoteToday | null
 }
 
-const MainPage = ({ initialFeatured, initialLatest }: MainPageProps) => {
-  const [featured, setFeatured] = useState<TrendingVoteItem | null>(
-    initialFeatured ?? null,
+/** trending 항목을 목록 카드(BalanseVoteCard) 형태로 변환 */
+const toVoteCardData = (item: TrendingVoteItem): Vote => ({
+  id: item.voteId,
+  title: item.title,
+  content: item.content,
+  category: item.category,
+  // trending 응답에는 작성자 ID 가 없음 (카드에서 쓰지 않음)
+  member_id: 0,
+  nickname: item.createdBy,
+  member_title: item.creatorTitle,
+  created_at: item.createdAt,
+  total_vote_count: item.totalParticipants,
+  // trending 응답에는 전체 댓글 수가 없어 기간 내 댓글 반응 수로 표시
+  total_comment_count: item.commentReactionCount,
+  options: item.options.map((o) => ({ id: o.optionId, content: o.content })),
+})
+
+const MainPage = ({
+  initialTrending,
+  initialLatest,
+  initialDaily,
+}: MainPageProps) => {
+  const [trending, setTrending] = useState<TrendingVoteItem[]>(
+    initialTrending ?? [],
   )
   const [latest, setLatest] = useState<Vote[]>(initialLatest ?? [])
+  const [daily, setDaily] = useState<DailyVoteToday | null>(
+    initialDaily ?? null,
+  )
+  // 다시 조회할 때마다 올려 카드(key)를 새로 마운트 → 카드 내부 상태를 새 데이터로 초기화
+  const [dailyVersion, setDailyVersion] = useState(0)
+  // 투표 404 후 다시 조회해도 같은 게임이거나 없으면 이번 세션은 trending 히어로로 대체
+  const [dailyUnavailable, setDailyUnavailable] = useState(false)
+  // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
   const router = useRouter()
@@ -60,15 +96,57 @@ const MainPage = ({ initialFeatured, initialLatest }: MainPageProps) => {
     }
   }, [dispatch, router])
 
+  /** 오늘의 밸런스 다시 조회. 성공하면 교체 후 결과, 실패하면 undefined */
+  const refetchDaily = useCallback(async () => {
+    try {
+      const next = await fetchDailyToday()
+      setDaily(next)
+      setDailyVersion((v) => v + 1)
+      return next
+    } catch {
+      return undefined
+    }
+  }, [])
+
+  // 로그인 상태면 내 참여 정보(my)·차단 여부를 채우려고, SSR 이 실패했으면 비어 있어서 다시 조회
+  useEffect(() => {
+    const loggedIn = !!getAccessToken()
+    setIsLoggedIn(loggedIn)
+    if (loggedIn || initialDaily === undefined) void refetchDaily()
+  }, [initialDaily, refetchDaily])
+
+  // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·실패) trending 으로 대체
+  const handleDailyStale = async (staleVoteId: number) => {
+    const next = await refetchDaily()
+    if (!next || next.voteId === staleVoteId) setDailyUnavailable(true)
+  }
+
   // 내가 신고한 투표는 관리자 처리 전까지 목록에서 아예 감춘다
+  const featured = trending[0] ?? null
   const visibleFeatured =
     featured && !isReported('VOTE', featured.voteId) ? featured : null
   const visibleLatest = latest.filter((v) => !isReported('VOTE', v.id))
 
+  // 차단한 작성자의 게임·신고한 게임이면 오늘의 밸런스 대신 trending 히어로
+  const visibleDaily =
+    daily &&
+    !dailyUnavailable &&
+    daily.authorBlockedByMe !== true &&
+    !isReported('VOTE', daily.voteId)
+      ? daily
+      : null
+  // 오늘의 밸런스 아래 작은 카드: 오늘 게임과 겹치지 않는 trending 최상위
+  const subTrending = visibleDaily
+    ? (trending.find(
+        (v) =>
+          v.voteId !== visibleDaily.voteId && !isReported('VOTE', v.voteId),
+      ) ?? null)
+    : null
+
   useEffect(() => {
-    if (initialFeatured === undefined) {
+    if (initialTrending === undefined) {
       fetchTrendingVotes(7)
-        .then((res) => setFeatured(res?.votes[0] ?? null))
+        .then((res) => setTrending(res?.votes ?? []))
         .catch(() => {})
     }
     if (initialLatest === undefined) {
@@ -76,7 +154,7 @@ const MainPage = ({ initialFeatured, initialLatest }: MainPageProps) => {
         .then((data) => setLatest(data.votes))
         .catch(() => {})
     }
-  }, [initialFeatured, initialLatest])
+  }, [initialTrending, initialLatest])
 
   return (
     <div
@@ -109,18 +187,46 @@ const MainPage = ({ initialFeatured, initialLatest }: MainPageProps) => {
         </p>
       </div>
 
-      {/* PC: 뜨고 있는 밸런스 | 카테고리 2단 */}
+      {/* PC: 오늘의 밸런스(또는 뜨고 있는 밸런스) | 카테고리 2단 */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-ds-6">
-        {/* 뜨고 있는 밸런스 */}
         <section className="flex flex-col gap-3 px-4 pt-4 lg:rounded-2xl lg:bg-card lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
-          <SectionHeader
-            title="뜨고 있는 밸런스"
-            moreHref="/balanse?sort=popular"
-          />
-          {visibleFeatured ? (
-            <HomeVoteCard data={visibleFeatured} />
+          {visibleDaily ? (
+            <>
+              {/* 오늘의 밸런스 + 어제의 결과 + 작은 뜨고 있는 밸런스 */}
+              <SectionHeader title="오늘의 밸런스" moreHref="/today" />
+              <TodayBalanceCard
+                key={`${visibleDaily.voteId}:${dailyVersion}`}
+                data={visibleDaily}
+                isLoggedIn={isLoggedIn}
+                onExpire={() => void refetchDaily()}
+                onStale={() => void handleDailyStale(visibleDaily.voteId)}
+              />
+              {visibleDaily.yesterday && (
+                <YesterdayResultStrip summary={visibleDaily.yesterday} />
+              )}
+              {subTrending && (
+                <div className="mt-3 flex flex-col gap-3">
+                  <SectionHeader
+                    title="뜨고 있는 밸런스"
+                    moreHref="/balanse?sort=popular"
+                  />
+                  <BalanseVoteCard data={toVoteCardData(subTrending)} />
+                </div>
+              )}
+            </>
           ) : (
-            <EmptyState text="아직 인기 밸런스가 없어요" />
+            <>
+              {/* 뜨고 있는 밸런스 */}
+              <SectionHeader
+                title="뜨고 있는 밸런스"
+                moreHref="/balanse?sort=popular"
+              />
+              {visibleFeatured ? (
+                <HomeVoteCard data={visibleFeatured} />
+              ) : (
+                <EmptyState text="아직 인기 밸런스가 없어요" />
+              )}
+            </>
           )}
         </section>
 
