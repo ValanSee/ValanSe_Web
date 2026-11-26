@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { isAxiosError } from 'axios'
 import { useVoteAction } from '@/hooks/utils/useVoteAction'
@@ -34,6 +34,12 @@ interface Props {
   onExpire?: () => void
   /** 투표가 404 (오늘 게임이 삭제·교체됨) 일 때 — 오늘 게임 다시 조회 */
   onStale?: () => void
+  /**
+   * 비로그인 때 고른 선택지 (로그인 후 홈으로 돌아와 꺼낸 pending vote).
+   * 값이 들어오면 한 번만 제출하고 onPendingVoteHandled 를 호출한다
+   */
+  pendingOptionId?: number | null
+  onPendingVoteHandled?: () => void
   initialState?: TodayBalanceCardSeed
 }
 
@@ -47,6 +53,8 @@ export default function TodayBalanceCard({
   isLoggedIn,
   onExpire,
   onStale,
+  pendingOptionId,
+  onPendingVoteHandled,
   initialState,
 }: Props) {
   const detailHref = `/poll/${data.voteId}`
@@ -67,7 +75,8 @@ export default function TodayBalanceCard({
 
   const { submit, isVoting } = useVoteAction({
     voteId: data.voteId,
-    detailHref,
+    // 비로그인 투표는 로그인 후 홈으로 돌아와 이 카드가 제출한다 (상세는 예전 투표자면 pending 을 버리고 오늘 참여도 못 보여 줌)
+    detailHref: '/',
     analytics: { source: 'home' },
     onVoted: (res, optionId) => {
       setSelectedId(res.voted ? optionId : null)
@@ -90,6 +99,15 @@ export default function TodayBalanceCard({
       return false
     },
   })
+
+  // 로그인 후 돌아온 pending vote 를 한 번만 제출 → 응답의 daily 로 선택·비율·+3P 칩 갱신
+  const pendingSubmittedRef = useRef(false)
+  useEffect(() => {
+    if (pendingOptionId == null || pendingSubmittedRef.current) return
+    pendingSubmittedRef.current = true
+    onPendingVoteHandled?.()
+    void submit(pendingOptionId, { afterLogin: true })
+  }, [pendingOptionId, onPendingVoteHandled, submit])
 
   const remaining = useCountdown(data.endsAt, onExpire) ?? '--:--:--'
 
