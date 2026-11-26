@@ -59,10 +59,16 @@ export async function fetchDailyVotesForServer(
   return result.status === 'ok' ? result.data : null
 }
 
-/** SSR 용 날짜별 오늘의 밸런스 요약. 없음/미래/실패 시 null */
+/**
+ * SSR 용 날짜별 오늘의 밸런스 요약. 없음·미래 날짜면 null.
+ * 조회 실패는 throw — 404 로 접어 ISR 에 1시간 캐시되지 않게 한다
+ * (첫 렌더는 500, 재생성 중 실패면 이전 페이지 유지)
+ */
 export async function fetchDailyVoteByDateForServer(
   date: string,
 ): Promise<DailyVoteSummary | null> {
   const result = await serverGetJson<DailyVoteSummary>(`/daily-votes/${date}`)
-  return result.status === 'ok' ? result.data : null
+  if (result.status === 'ok') return result.data
+  if (result.status === 'not-found') return null
+  throw new Error(`[today] /daily-votes/${date} 조회 실패`)
 }

@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { date } = await params
   if (!isValidDateParam(date)) return {}
   const path = `/today/${date}`
+  // 조회 실패는 throw 그대로 (페이지도 같은 조회로 실패 → 500, 404 로 캐시하지 않음)
   const summary = await fetchDailyVoteByDateForServer(date)
   if (!summary) {
     return {
@@ -45,6 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { date } = await params
   if (!isValidDateParam(date)) notFound()
+  // 없음·미래 날짜만 404. 조회 실패는 throw → 첫 렌더 500 (캐시 안 됨), 재생성 실패면 이전 페이지 유지
   const summary = await fetchDailyVoteByDateForServer(date)
   if (!summary) notFound()
   return <TodayDetailPage summary={summary} />
