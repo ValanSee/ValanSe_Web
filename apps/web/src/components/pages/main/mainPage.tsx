@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Icon } from '@/components/ui/icon'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/_shared/header'
 import SectionHeader from '@/components/_shared/sectionHeader'
@@ -38,6 +38,34 @@ interface MainPageProps {
   initialDaily?: DailyVoteToday | null
 }
 
+/** 자정 경과 후 다시 조회할 때 재시도 간격(ms). 이 횟수만큼 시도하고 멈춘다 */
+const EXPIRY_RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 60_000, 60_000]
+
+/** 다시 조회한 결과 */
+type DailyRefetchResult =
+  /** 받아서 반영함 (바뀐 게 없으면 카드는 그대로) */
+  | { status: 'ok'; data: DailyVoteToday | null }
+  /** 받았지만 이미 마감된 게임 (서버 교체 지연·기기 시계 차이) → 반영 안 함 */
+  | { status: 'expired' }
+  /** 조회 실패 */
+  | { status: 'failed' }
+  /** 더 나중에 시작한 조회가 있어 이 결과는 버림 */
+  | { status: 'superseded' }
+
+/** 카드를 새로 마운트해야 할 만큼 바뀌었는지 (게임·마감·내 참여·차단 여부) */
+const isDailyChanged = (
+  prev: DailyVoteToday | null,
+  next: DailyVoteToday | null,
+) => {
+  if (!prev || !next) return prev !== next
+  return (
+    prev.voteId !== next.voteId ||
+    prev.endsAt !== next.endsAt ||
+    (prev.authorBlockedByMe ?? null) !== (next.authorBlockedByMe ?? null) ||
+    JSON.stringify(prev.my ?? null) !== JSON.stringify(next.my ?? null)
+  )
+}
+
 /** trending 항목을 목록 카드(BalanseVoteCard) 형태로 변환 */
 const toVoteCardData = (item: TrendingVoteItem): Vote => ({
   id: item.voteId,
@@ -67,8 +95,15 @@ const MainPage = ({
   const [daily, setDaily] = useState<DailyVoteToday | null>(
     initialDaily ?? null,
   )
-  // 다시 조회할 때마다 올려 카드(key)를 새로 마운트 → 카드 내부 상태를 새 데이터로 초기화
+  // 다시 조회한 결과가 바뀌었을 때만 올려 카드(key)를 새로 마운트 → 카드 내부 상태를 새 데이터로 초기화
   const [dailyVersion, setDailyVersion] = useState(0)
+  // 비교용 최신 daily (비동기 조회 결과를 반영할 때 렌더 시점 값이 아닌 최신 값과 비교)
+  const dailyRef = useRef<DailyVoteToday | null>(initialDaily ?? null)
+  // 가장 최근에 시작한 조회 번호. 늦게 도착한 이전 조회 결과는 버린다
+  const requestSeqRef = useRef(0)
+  // 마감 처리를 이미 시작한 endsAt. 같은 게임으로 다시 마감 콜백이 와도 재조회 루프를 만들지 않는다
+  const handledEndsAtRef = useRef(new Set<string>())
+  const expiryRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // 투표 404 후 다시 조회해도 같은 게임이거나 없으면 이번 세션은 trending 히어로로 대체
   const [dailyUnavailable, setDailyUnavailable] = useState(false)
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
@@ -96,17 +131,68 @@ const MainPage = ({
     }
   }, [dispatch, router])
 
-  /** 오늘의 밸런스 다시 조회. 성공하면 교체 후 결과, 실패하면 undefined */
-  const refetchDaily = useCallback(async () => {
+  /**
+   * 오늘의 밸런스 다시 조회. 가장 최근 조회만 반영하고, 이미 마감된 게임은 반영하지 않는다.
+   * 게임·마감·내 참여·차단 여부가 바뀌었을 때만 카드를 새로 마운트한다.
+   */
+  const refetchDaily = useCallback(async (): Promise<DailyRefetchResult> => {
+    const seq = ++requestSeqRef.current
+    let next: DailyVoteToday | null
     try {
-      const next = await fetchDailyToday()
-      setDaily(next)
-      setDailyVersion((v) => v + 1)
-      return next
+      next = await fetchDailyToday()
     } catch {
-      return undefined
+      return seq === requestSeqRef.current
+        ? { status: 'failed' }
+        : { status: 'superseded' }
     }
+    if (seq !== requestSeqRef.current) return { status: 'superseded' }
+    if (
+      next &&
+      (handledEndsAtRef.current.has(next.endsAt) ||
+        Date.parse(next.endsAt) <= Date.now())
+    ) {
+      return { status: 'expired' }
+    }
+    const changed = isDailyChanged(dailyRef.current, next)
+    dailyRef.current = next
+    setDaily(next)
+    if (changed) setDailyVersion((v) => v + 1)
+    return { status: 'ok', data: next }
   }, [])
+
+  // 자정 경과: 새 게임을 받을 때까지 간격을 늘려 가며 재시도 (마감된 게임·실패면 다시, 최대 횟수 후 멈춤)
+  const retryExpiry = useCallback(
+    async (attempt: number) => {
+      const result = await refetchDaily()
+      if (result.status !== 'expired' && result.status !== 'failed') return
+      const delay = EXPIRY_RETRY_DELAYS_MS[attempt]
+      if (delay === undefined) return
+      expiryRetryTimerRef.current = setTimeout(
+        () => void retryExpiry(attempt + 1),
+        delay,
+      )
+    },
+    [refetchDaily],
+  )
+
+  const handleDailyExpire = useCallback(
+    (expiredEndsAt: string) => {
+      // 같은 마감은 한 번만 처리 (재시도는 retryExpiry 가 이어서 함)
+      if (handledEndsAtRef.current.has(expiredEndsAt)) return
+      handledEndsAtRef.current.add(expiredEndsAt)
+      if (expiryRetryTimerRef.current) clearTimeout(expiryRetryTimerRef.current)
+      void retryExpiry(0)
+    },
+    [retryExpiry],
+  )
+
+  // 홈을 떠나면 예약된 재시도 취소
+  useEffect(
+    () => () => {
+      if (expiryRetryTimerRef.current) clearTimeout(expiryRetryTimerRef.current)
+    },
+    [],
+  )
 
   // 로그인 상태면 내 참여 정보(my)·차단 여부를 채우려고, SSR 이 실패했으면 비어 있어서 다시 조회
   useEffect(() => {
@@ -115,10 +201,17 @@ const MainPage = ({
     if (loggedIn || initialDaily === undefined) void refetchDaily()
   }, [initialDaily, refetchDaily])
 
-  // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·실패) trending 으로 대체
+  // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·마감·실패) trending 으로 대체
   const handleDailyStale = async (staleVoteId: number) => {
-    const next = await refetchDaily()
-    if (!next || next.voteId === staleVoteId) setDailyUnavailable(true)
+    const result = await refetchDaily()
+    if (result.status === 'superseded') return
+    if (
+      result.status !== 'ok' ||
+      !result.data ||
+      result.data.voteId === staleVoteId
+    ) {
+      setDailyUnavailable(true)
+    }
   }
 
   // 내가 신고한 투표는 관리자 처리 전까지 목록에서 아예 감춘다
@@ -198,7 +291,7 @@ const MainPage = ({
                 key={`${visibleDaily.voteId}:${dailyVersion}`}
                 data={visibleDaily}
                 isLoggedIn={isLoggedIn}
-                onExpire={() => void refetchDaily()}
+                onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
                 onStale={() => void handleDailyStale(visibleDaily.voteId)}
               />
               {visibleDaily.yesterday && (
