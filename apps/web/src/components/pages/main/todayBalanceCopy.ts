@@ -14,6 +14,15 @@ export function percent(a: number, b: number): [number, number] {
   return [Math.round((a / total) * 100), Math.round((b / total) * 100)]
 }
 
+/** 마지막 글자 받침 유무로 주격 조사(이/가)를 고른다. 한글이 아니면 '가' */
+export function subjectParticle(word: string): '이' | '가' {
+  const code = word.charCodeAt(word.length - 1)
+  if (code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0) {
+    return '이'
+  }
+  return '가'
+}
+
 /** label 기준으로 A/B 선택지를 찾는다 (없으면 순서대로) */
 function optionsOf(t: DailyVoteToday) {
   const a = t.options.find((o) => o.label === 'A') ?? t.options[0]
@@ -34,7 +43,8 @@ export function beforeVoteMessage(t: DailyVoteToday): string {
   const { a, b } = optionsOf(t)
   const leader = aPct > bPct ? a : b
   const leaderPct = Math.max(aPct, bPct)
-  return `지금 ${leader?.content ?? ''}가 ${leaderPct}%로 앞서는 중! 뒤집을 수 있을까요?`
+  const name = leader?.content ?? ''
+  return `지금 ${name}${subjectParticle(name)} ${leaderPct}%로 앞서는 중! 뒤집을 수 있을까요?`
 }
 
 /** 투표 후 메시지 — 내 선택지가 앞서는지/밀리는지/동률인지 (오늘 표 기준) */

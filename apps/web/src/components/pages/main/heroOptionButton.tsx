@@ -41,7 +41,8 @@ export default function HeroOptionButton({
       className={cn(
         'typo-label-02 flex min-h-12 items-center justify-center gap-1 rounded-xl px-4 py-3 text-center transition-[colors,transform,opacity] active:scale-[0.98] disabled:active:scale-100',
         tone,
-        disabled && 'cursor-not-allowed opacity-70',
+        // 오늘의 밸런스는 재투표 요청 중에도 선택/흐림 상태를 그대로 둔다
+        disabled && (accent ? 'cursor-not-allowed' : 'cursor-not-allowed opacity-70'),
       )}
     >
       {label}
