@@ -1,4 +1,4 @@
-import type { DailyVoteToday } from '@/types/dailyVote'
+import type { DailyVoteSummary, DailyVoteToday } from '@/types/dailyVote'
 
 /** 보상 칩 상태 — 비로그인 / 로그인·미참여 / 방금 포인트 받음 / 오늘 이미 참여 */
 export type TodayRewardState =
@@ -73,5 +73,29 @@ export function rewardChip(state: TodayRewardState): string {
       return '+3P 받았어요 · MBTI별 결과 보기 ›'
     case 'participated':
       return '오늘 참여 완료 · MBTI별 결과 보기 ›'
+  }
+}
+
+/** 어제 결과 줄 — 정산 전(winner null/NONE)이면 null. 승리 선택지 뒤에는 '파'를 바로 붙인다 */
+export function yesterdayResultLine(s: DailyVoteSummary): string | null {
+  if (s.winner === null || s.winner === 'NONE') return null
+  const [aPct, bPct] = percent(s.aCount ?? 0, s.bCount ?? 0)
+  const head = `${s.optionA} ${aPct} : ${bPct} ${s.optionB}`
+  if (s.winner === 'TIE') return `${head} · 무승부!`
+  const winnerName = s.winner === 'A' ? s.optionA : s.optionB
+  return `${head} · ${winnerName}파 승리!`
+}
+
+/** 어제 내 결과 줄 — 보너스 5=승리, 10=TIE, 0=패배, 그 외(없음)는 null */
+export function yesterdayMyLine(s: DailyVoteSummary): string | null {
+  switch (s.myBonusPoint) {
+    case 5:
+      return '이긴 편이라 +5P 받았어요'
+    case 10:
+      return '완벽한 밸런스! 전원 +10P'
+    case 0:
+      return '아쉽! 오늘 다시 도전'
+    default:
+      return null
   }
 }
