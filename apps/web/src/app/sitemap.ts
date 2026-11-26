@@ -1,10 +1,12 @@
 import type { MetadataRoute } from 'next'
 import { fetchVotes } from '@/api/pages/valanse/balanseListapi'
+import { fetchDailyVotesForServer } from '@/api/pages/valanse/listServer'
 import { CATEGORIES } from '@/constants/category'
 import { SITE_URL } from '@/constants/seo'
 
 const MAX_PAGES = 200
 const PAGE_SIZE = 50 // 서버 /votes size 상한 50
+const TODAY_MAX_PAGES = 10 // 지난 오늘의 밸런스 (20개씩)
 
 export const revalidate = 3600
 
@@ -50,6 +52,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] failed to fetch votes:', error)
   }
 
+  // 지난 오늘의 밸런스 결과 페이지. 실패해도 sitemap 전체는 유지
+  const todayEntries: MetadataRoute.Sitemap = []
+  try {
+    let cursor: string | undefined = undefined
+    for (let page = 0; page < TODAY_MAX_PAGES; page++) {
+      const res = await fetchDailyVotesForServer(cursor)
+      if (!res) break
+      for (const item of res.items) {
+        todayEntries.push({
+          url: `${SITE_URL}/today/${item.date}`,
+          changeFrequency: 'monthly',
+          priority: 0.6,
+        })
+      }
+      if (!res.nextCursor) break
+      cursor = res.nextCursor
+    }
+  } catch (error) {
+    console.error('[sitemap] failed to fetch daily votes:', error)
+  }
+
   const latestOverall = latestDate(voteDates.map((v) => v.date))
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -80,6 +103,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     {
+      url: `${SITE_URL}/today`,
+      changeFrequency: 'daily',
+      priority: 0.6,
+    },
+    {
       url: `${SITE_URL}/topics/mt-ppt`,
       changeFrequency: 'monthly',
       priority: 0.7,
@@ -101,5 +129,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ]
 
-  return [...staticEntries, ...voteEntries]
+  return [...staticEntries, ...todayEntries, ...voteEntries]
 }
