@@ -39,7 +39,7 @@ export function addDays(date: string, days: number): string {
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
-/** yyyy-MM-dd → `11-26 (수)` 형태 라벨 (날짜 부분으로 계산) */
+/** yyyy-MM-dd → `2026-11-26 (수)` 형태 라벨 (요일은 날짜 부분으로 계산) */
 export function dateLabel(date: string): string {
   const [y, m, d] = date.split('-').map(Number)
   const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay()

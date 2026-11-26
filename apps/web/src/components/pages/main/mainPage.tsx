@@ -119,6 +119,8 @@ const MainPage = ({
   // 마감 처리를 이미 시작한 endsAt. 같은 게임으로 다시 마감 콜백이 와도 재조회 루프를 만들지 않는다
   const handledEndsAtRef = useRef(new Set<string>())
   const expiryRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 홈을 떠난 뒤 도착한 조회 결과는 버리고 재시도 타이머도 더 예약하지 않는다
+  const mountedRef = useRef(false)
   // 비로그인 때 오늘 카드에서 고른 선택지 — 로그인 후 홈으로 돌아와 카드가 한 번 제출한다
   const [pendingDailyVote, setPendingDailyVote] = useState<{
     voteId: number
@@ -165,7 +167,9 @@ const MainPage = ({
         ? { status: 'failed' }
         : { status: 'superseded' }
     }
-    if (seq !== requestSeqRef.current) return { status: 'superseded' }
+    if (!mountedRef.current || seq !== requestSeqRef.current) {
+      return { status: 'superseded' }
+    }
     if (
       next &&
       (handledEndsAtRef.current.has(next.endsAt) ||
@@ -189,6 +193,7 @@ const MainPage = ({
   const retryExpiry = useCallback(
     async (attempt: number) => {
       const result = await refetchDaily()
+      if (!mountedRef.current) return
       if (result.status !== 'expired' && result.status !== 'failed') return
       const delay = EXPIRY_RETRY_DELAYS_MS[attempt]
       if (delay === undefined) return
@@ -211,13 +216,14 @@ const MainPage = ({
     [retryExpiry],
   )
 
-  // 홈을 떠나면 예약된 재시도 취소
-  useEffect(
-    () => () => {
+  // 홈을 떠나면 예약된 재시도 취소 (Strict 모드 재마운트를 위해 마운트 때 다시 true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
       if (expiryRetryTimerRef.current) clearTimeout(expiryRetryTimerRef.current)
-    },
-    [],
-  )
+    }
+  }, [])
 
   // 로그인 상태면 내 참여 정보(my)·차단 여부를 채우려고, SSR 이 실패했으면 비어 있어서 다시 조회
   useEffect(() => {
