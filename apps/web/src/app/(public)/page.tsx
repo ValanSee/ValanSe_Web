@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import MainPage from '@/components/pages/main/mainPage'
 import {
+  fetchDailyTodayForServer,
   fetchTrendingVotesForServer,
   fetchVotesForServer,
 } from '@/api/pages/valanse/listServer'
@@ -21,19 +22,21 @@ const TRENDING_DAYS = 7
 /** 홈. 예전 `/main` 을 루트로 통합 (SEO: 대표 URL 에 콘텐츠를 SSR) */
 async function Home() {
   // 비로그인 기준 SSR. 실패한 섹션은 undefined 로 넘겨 클라이언트에서 다시 조회
-  const [trending, latest] = await Promise.all([
+  const [trending, latest, daily] = await Promise.all([
     fetchTrendingVotesForServer(TRENDING_DAYS),
     fetchVotesForServer({
       category: 'ALL',
       sort: 'latest',
       size: LATEST_SIZE,
     }),
+    fetchDailyTodayForServer(),
   ])
 
   return (
     <MainPage
-      initialFeatured={trending ? (trending.votes[0] ?? null) : undefined}
+      initialTrending={trending ? trending.votes : undefined}
       initialLatest={latest ? latest.votes : undefined}
+      initialDaily={daily}
     />
   )
 }

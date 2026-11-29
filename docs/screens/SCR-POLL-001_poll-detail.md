@@ -9,7 +9,7 @@
 | 경로 | `/poll/[id]` |
 | 인증 필요 | △ (조회는 가능, 투표/댓글/신고는 로그인 필요) |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-10-28 |
+| 최종 수정일 | 2026-11-29 |
 
 ## 🎯 화면 목적
 
@@ -43,12 +43,13 @@
 
 ## 📐 레이아웃 구성
 
-1. **헤더** (뒤로 / 공유 버튼 / 게시글 메뉴 — 신고). PC 는 브레드크럼 오른쪽에 같은 버튼
+1. **헤더** (뒤로 / 공유 버튼 / 게시글 메뉴 — 신고 · 이 사용자 차단). PC 는 브레드크럼 오른쪽에 같은 버튼
+   - **이 사용자 차단** (2026-11-16, App Store 가이드라인 1.2): 응답에 `authorId` 가 있을 때만 노출. 확인 팝업 → `POST /member/blocks/{authorId}` → "○○님을 차단했어요" 팝업 → 이 게시글 자리에 "차단한 사용자의 게시물이에요" + 홈으로. 목록(홈 · 밸런스 · 인기)에서는 서버가 차단한 사용자의 게시글을 제외
 2. **PollCard** (제목, 선택지 A/B, 투표 버튼)
 3. **VoteChart** (참여 통계)
 4. **공유 유도 버튼** `친구는 뭘 골랐을까? 물어보기` — 투표 후에만, 결과 아래 (헤더 공유 버튼과 같은 동작)
 5. **베스트 댓글 미리보기** (PreviewCommentCard)
-6. **전체 댓글 (CommentDetail)** — 펼치기/시트, 댓글별 메뉴(삭제/신고)
+6. **전체 댓글 (CommentDetail)** — 펼치기/시트, 댓글별 메뉴(삭제/신고/이 사용자 차단). 차단하면 화면의 그 사용자 댓글 · 대댓글을 바로 걷어내고, 이후 조회(댓글 · 대댓글 · 베스트 댓글)는 서버가 제외
 7. **같은 카테고리 인기 밸런스 (RelatedPolls, 모바일 전용 — PC 는 사이드바)**
 8. **ReportSheet** (신고 사유 선택 바텀시트)
 9. **하단 네비게이션 바**
@@ -72,7 +73,7 @@
 - 공유 시트를 닫으면 아무 동작 없음
 - 공유 미리보기 이미지는 게임별 OG 이미지(`opengraph-image.tsx`)
 - 공유 URL 에 `utm_source=share&utm_medium=native|web_share|copy` 를 붙인다(canonical 은 쿼리 없는 주소 그대로). 공유 성공 시 GA `share` 이벤트(method · item_id · location `header`|`post_vote`)
-- 측정(GA4, `lib/analytics.ts`): 투표 `vote`(source `detail`|`list`|`home`, 로그인 후 자동 제출은 `after_login`), 댓글 `comment`(is_reply). 운영 도메인에서만 전송, 앱 WebView 는 platform=app
+- 측정(GA4, `lib/analytics.ts`): 투표 `vote`(source `detail`|`list`|`home`, 로그인 후 자동 제출은 `after_login`), 비로그인으로 선택지를 눌러 로그인으로 보내지면 `vote_attempt`(같은 파라미터), 댓글 `comment`(is_reply). 운영 도메인에서만 전송, 앱 WebView 는 platform=app
 
 ### 1. PollCard
 
@@ -91,9 +92,16 @@
 
 ### 2. VoteChart
 
-**표시 데이터**: 카테고리/성별/연령대별 통계 (TODO: 정확한 차원 확인)
+투표한 사용자에게만 노출. "투표 결과 자세히 보기"를 펼치면 표시 (2026-11-29 가로 막대로 개편, chart.js 제거)
 
-**사용 API**: `fetchBestVote`
+**표시 데이터**: 기준 탭(성별 · 나이대 · MBTI) → 그룹 칩(남자/여자 · 10대~40대 이상 · E/I/T/F, 칩에 그룹 인원 표시) → 선택지별 가로 막대(퍼센트 + 표 수)
+
+- 퍼센트는 그룹 안의 표 수로 계산하고 합이 100이 되게 반올림 (최대 잔여법)
+- 1위 선택지(동률 포함)는 primary, 나머지는 회색 막대. 0%는 빈 트랙만 표시
+- 그룹 인원이 0명이면 막대 대신 "아직 {그룹} 투표가 없어요". 탭을 열 때 표가 있는 첫 그룹을 기본 선택
+- 기준별로 처음 열 때만 조회하고 이후엔 캐시. 실패 시 "통계를 불러오지 못했어요" 안내
+
+**사용 API**: `GET /votes/{id}/gender/{male|female}`, `GET /votes/{id}/age`, `GET /votes/votes/{id}/mbti?mbti_type={ie|tf}` (`statisticsApi.ts`)
 
 ### 3. 베스트 댓글 / 전체 댓글
 
