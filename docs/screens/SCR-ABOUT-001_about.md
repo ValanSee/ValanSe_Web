@@ -9,7 +9,7 @@
 | 경로 | `/about` |
 | 인증 필요 | ✗ |
 | 작성일 | 2026-10-28 |
-| 최종 수정일 | 2026-10-28 |
+| 최종 수정일 | 2026-11-29 |
 | 관련 디자인 | 없음 (주제 추천 페이지 카드 스타일 재사용) |
 
 ## 🎯 화면 목적
@@ -25,7 +25,7 @@
 
 - API 호출 없는 정적 페이지 (서버 컴포넌트)
 - title `ValanSe(발란세) 소개 · 자주 묻는 질문`, canonical `/about`
-- JSON-LD: Organization (`sameAs` Google Play `com.valanse`) · FAQPage (화면 FAQ 와 같은 문구) · BreadcrumbList (홈 › 서비스 소개)
+- JSON-LD: Organization (`sameAs` Google Play `com.valanse` · App Store `id6829772789`) · FAQPage (화면 FAQ 와 같은 문구) · BreadcrumbList (홈 › 서비스 소개)
   - FAQ 리치 결과는 구글에서 정부 · 의료 사이트만 표시되지만 Bing · AI 검색이 읽는 용도
 
 ## 📐 레이아웃 구성
@@ -43,7 +43,7 @@
 
 ### 3. 자주 묻는 질문
 
-- 밸런스게임이 뭔가요? · 로그인 없이도 볼 수 있나요? · 결과는 어떻게 보나요? · 어떻게 만드나요? (`/create`) · 상황별 질문 추천 (`/topics`) · 포인트와 칭호 · 앱 (Google Play, 새 탭) · MT · 워크숍 · 모임 (구글폼 `EVENT_INQUIRY_FORM_URL`, 새 탭)
+- 밸런스게임이 뭔가요? · 로그인 없이도 볼 수 있나요? · 결과는 어떻게 보나요? · 어떻게 만드나요? (`/create`) · 상황별 질문 추천 (`/topics`) · 포인트와 칭호 · 앱 (Google Play · App Store 안내, `/app` 이동) · MT · 워크숍 · 모임 (구글폼 `EVENT_INQUIRY_FORM_URL`, 새 탭)
 - 링크가 있는 답변은 끝에 밑줄 링크
 
 ## ⚠️ 예외 상황

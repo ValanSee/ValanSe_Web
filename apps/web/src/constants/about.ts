@@ -3,6 +3,8 @@ import { EVENT_INQUIRY_FORM_URL } from '@/constants/url'
 export const PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=com.valanse'
 
+export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6829772789'
+
 export interface AboutFaq {
   question: string
   answer: string
@@ -19,7 +21,7 @@ export const ABOUT_FAQS: AboutFaq[] = [
   {
     question: '로그인 없이도 볼 수 있나요?',
     answer:
-      '게임 목록과 질문, 댓글은 누구나 볼 수 있어요. 투표와 게임 만들기, 댓글 작성은 카카오 로그인 후에 할 수 있어요.',
+      '게임 목록과 질문, 댓글은 누구나 볼 수 있어요. 투표와 게임 만들기, 댓글 작성은 카카오 또는 Apple 로그인 후에 할 수 있어요.',
   },
   {
     question: '다른 사람들의 선택 결과는 어떻게 보나요?',
@@ -44,12 +46,9 @@ export const ABOUT_FAQS: AboutFaq[] = [
   },
   {
     question: '앱도 있나요?',
-    answer: 'Android 앱을 Google Play에서 받을 수 있어요.',
-    link: {
-      label: 'Google Play에서 받기',
-      href: PLAY_STORE_URL,
-      external: true,
-    },
+    answer:
+      'Android 앱은 Google Play, iPhone 앱은 App Store에서 받을 수 있어요.',
+    link: { label: '앱 받기', href: '/app' },
   },
   {
     question: 'MT·워크숍·모임에서 쓸 수 있나요?',
