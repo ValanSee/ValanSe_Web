@@ -1,3 +1,5 @@
+import { ATTENDANCE_CACHE_PREFIX } from '@/components/pages/attendance/attendanceCopy'
+
 const ACCESS_KEY = 'access_token'
 const REFRESH_KEY = 'refresh_token'
 
@@ -46,5 +48,13 @@ export const clearTokens = () => {
     localStorage.removeItem(REFRESH_KEY)
   } catch (error) {
     console.error('Failed to clear tokens:', error)
+  }
+  // 출석 완료 캐시는 계정별 정보라 로그아웃 때 같이 지운다 (같은 탭에서 다른 계정이 이어받지 않게)
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith(ATTENDANCE_CACHE_PREFIX))
+      .forEach((key) => sessionStorage.removeItem(key))
+  } catch {
+    // 저장소를 못 다루면 무시
   }
 }

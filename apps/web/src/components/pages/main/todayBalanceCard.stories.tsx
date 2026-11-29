@@ -153,7 +153,7 @@ export const StreakReached7: Story = {
       streak: {
         current: 7,
         participatedToday: true,
-        next: { day: 30, point: 50, titleName: '밸런스 마스터' },
+        next: { day: 30, point: 30, titleName: '밸런스 개근상' },
         rewarded: [{ kind: 'DAILY_VOTE_7', point: 10, titleName: '꾸준한 밸런서' }],
       },
     },
