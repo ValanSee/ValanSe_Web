@@ -111,7 +111,7 @@ export const Attended: Story = {
   },
 }
 
-// 방금 출석해 7일 연속 보너스
+// 방금 출석해 7일 연속 보너스 — 서버 합계 6P, 화면은 `+1P 출석 완료` · `7일 연속 보너스 +5P`
 export const JustGotWeekBonus: Story = {
   args: {
     status: {
@@ -127,7 +127,7 @@ export const JustGotWeekBonus: Story = {
   },
 }
 
-// 11월 말일에 한 달 개근
+// 11월 말일에 한 달 개근 — 서버 합계 21P, 화면은 `+1P 출석 완료` · `한 달 개근 +20P`
 export const MonthPerfect: Story = {
   args: {
     status: {

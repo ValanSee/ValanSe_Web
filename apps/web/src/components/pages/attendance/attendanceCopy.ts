@@ -1,4 +1,8 @@
-import type { AttendanceBonus, AttendanceStatus } from '@/types/attendance'
+import type {
+  AttendanceBonus,
+  AttendanceReward,
+  AttendanceStatus,
+} from '@/types/attendance'
 import {
   addDaysToDate,
   kstTodayString,
@@ -60,7 +64,16 @@ export function streakHeadline(streak: number): string {
 /** 보상 안내 (고정) */
 export const REWARD_GUIDE = ['1일 +1P', '7일 +5P', '한 달 +20P'] as const
 
-/** 이번 출석 총 보상 줄 — 0P(자격 없음)면 null */
+/**
+ * 출석 기본 포인트. 서버 reward.point 는 보너스까지 더한 합계라 보너스를 빼서
+ * 포인트 내역(출석 1P + 보너스)과 같은 단위로 보여 준다
+ */
+export function baseAttendancePoint(reward: AttendanceReward): number {
+  const bonusTotal = reward.bonuses.reduce((sum, b) => sum + b.point, 0)
+  return Math.max(reward.point - bonusTotal, 0)
+}
+
+/** 이번 출석 기본 보상 줄 — 0P(자격 없음)면 null */
 export function rewardLine(point: number): string | null {
   return point > 0 ? `+${point}P 출석 완료` : null
 }
