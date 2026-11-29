@@ -20,11 +20,17 @@ function AppleLoginButton() {
   const searchParams = useSearchParams()
   const safeReturn = safeRedirectPath(searchParams.get('redirect'))
 
-  // 앱 브릿지 플래그는 클라이언트에서만 알 수 있어 마운트 후 판단 (Android 앱 WebView 는 숨김)
-  const [visible, setVisible] = useState(false)
+  // 기본은 보이게 렌더 (늦게 나타나며 위 로고·슬로건을 밀어 올리지 않도록).
+  // Android 앱 WebView 는 layout.tsx 인라인 스크립트가 첫 페인트 전에 html[data-android-app] 을 붙여 CSS 로 숨긴다 (globals.css).
+  // 사전 주입이 늦어 스크립트가 놓친 경우를 위해 마운트 후 한 번 더 확인해 숨김
+  const [visible, setVisible] = useState(true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => setVisible(canUseAppleLogin()), [])
+  useEffect(() => {
+    if (canUseAppleLogin()) return
+    document.documentElement.setAttribute('data-android-app', '')
+    setVisible(false)
+  }, [])
 
   if (!visible) return null
 
@@ -46,7 +52,10 @@ function AppleLoginButton() {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-ds-2">
+    <div
+      data-apple-login
+      className="flex w-full flex-col items-center gap-ds-2"
+    >
       <button
         type="button"
         onClick={goApple}
