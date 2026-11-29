@@ -9,6 +9,7 @@ import { clearToken } from '@/lib/auth'
 const NAV = [
   { href: '/admin', label: '대시보드' },
   { href: '/votes', label: '투표 관리' },
+  { href: '/daily-votes', label: '오늘의 게임' },
   { href: '/ai-review', label: 'AI 콘텐츠 검수' },
   { href: '/reports', label: '신고 관리' },
   { href: '/titles', label: '칭호 관리' },
