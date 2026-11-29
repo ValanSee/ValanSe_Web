@@ -9,6 +9,12 @@ export type PointType =
   | 'DAILY_VOTE'
   | 'DAILY_WIN'
   | 'DAILY_TIE'
+  | 'ATTENDANCE'
+  | 'ATTENDANCE_WEEK'
+  | 'ATTENDANCE_MONTH'
+  | 'DAILY_STREAK_3'
+  | 'DAILY_STREAK_7'
+  | 'DAILY_STREAK_30'
   // forward-compat: 새 type이 추가되어도 컴파일 에러가 나지 않도록 string fallback
   | (string & {})
 
