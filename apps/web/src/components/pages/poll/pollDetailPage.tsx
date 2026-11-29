@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useState,
 } from 'react'
 import {
@@ -98,6 +99,15 @@ function PollDetailContent({
   const [detailSynced, setDetailSynced] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
   const [showStats, setShowStats] = useState(false)
+  // 통계 차트용 선택지. 참조가 바뀌면 차트가 재조회하므로 memo
+  const statOptions = useMemo(
+    () =>
+      (data?.options ?? []).map((opt) => ({
+        label: opt.label,
+        content: opt.content,
+      })),
+    [data?.options],
+  )
   const router = useRouter()
 
   // 본인 게시글 여부 파악을 위한 profile 조회
@@ -338,6 +348,7 @@ function PollDetailContent({
             {data && data.hasVoted && (
               <VoteChart
                 voteId={data.voteId}
+                options={statOptions}
                 showStats={showStats}
                 setShowStatsAction={setShowStats}
               />
