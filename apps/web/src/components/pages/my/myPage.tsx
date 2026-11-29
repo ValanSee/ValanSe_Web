@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from '@/components/ui/icon'
@@ -18,6 +18,8 @@ import {
 import { logoutThunk } from '@/store/thunks/authThunks'
 import { entryHrefWithRedirect } from '@/utils/authRedirect'
 import { cn } from '@/lib/utils'
+import { isAppWebView } from '@/lib/analytics'
+import { openStoreReview } from '@/utils/storeReview'
 import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 
 const parseGender = (g: string) =>
@@ -33,6 +35,9 @@ const parseAge = (a: string) =>
 
 function MyPage() {
   const router = useRouter()
+  // 서버 렌더와 첫 렌더를 맞추려고 마운트 후에 앱 여부를 확인한다
+  const [inApp, setInApp] = useState(false)
+  useEffect(() => setInApp(isAppWebView()), [])
   const pathname = usePathname()
   const dispatch = useAppDispatch()
   const mypageData = useAppSelector((s) => s.member.mypageData)
@@ -159,6 +164,28 @@ function MyPage() {
       </section>
 
       <div className="h-2 bg-brand-gray-50" />
+
+      {/* 앱 안에서만: 스토어 리뷰 화면으로 이동 */}
+      {inApp && (
+        <>
+          <section className="flex flex-col gap-1 bg-card px-5 py-4">
+            <button
+              type="button"
+              onClick={openStoreReview}
+              className="typo-label-01 flex items-center justify-between py-3 text-foreground"
+            >
+              앱 평가하기
+              <Icon
+                icon="icon-park-outline:right"
+                className="text-brand-gray-100"
+                width={20}
+                aria-hidden
+              />
+            </button>
+          </section>
+          <div className="h-2 bg-brand-gray-50" />
+        </>
+      )}
 
       {/* 계정 관리 */}
       <section className="flex flex-col gap-1 bg-card px-5 py-4">

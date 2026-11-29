@@ -19,6 +19,8 @@ declare global {
     __APP_PLATFORM__?: 'ios' | 'android'
     /** iOS 앱이 네이티브 Apple 로그인 창을 지원하면 true (utils/appleLogin.ts) */
     __NATIVE_APPLE_LOGIN__?: boolean
+    /** 앱이 네이티브 인앱 리뷰 창을 지원하면 true (utils/storeReview.ts) */
+    __NATIVE_REVIEW__?: boolean
     /** Apple JS (appleid.auth.js) — 웹 Apple 로그인 팝업 */
     AppleID?: {
       auth: {

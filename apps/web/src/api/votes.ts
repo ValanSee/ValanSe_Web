@@ -1,5 +1,6 @@
 import { CreateVoteData, MineVoteItem } from '@/types/api/votes'
 import { MAX_PAGE_SIZE, unwrapList } from '@/utils/pagedResponse'
+import { recordVoteForReview } from '@/utils/storeReview'
 import { authApi } from './instance/authApi'
 
 export interface VoteOption {
@@ -29,6 +30,8 @@ export const voteOption = async (
     const response = await authApi.post<VoteResponse>(
       `/votes/${voteId}/vote-options/${voteOptionId}`,
     )
+    // 취소(voted=false)는 세지 않는다. 모든 투표 화면이 이 함수를 거치므로 여기서 한 번만 센다
+    if (response.data.voted) recordVoteForReview()
     return response.data
   } catch (error) {
     throw error
