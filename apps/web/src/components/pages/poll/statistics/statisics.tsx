@@ -9,6 +9,7 @@ import {
 import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import {
+  AGE_GROUPS,
   ageSegments,
   genderSegment,
   mbtiSegments,
@@ -31,6 +32,13 @@ const DIMENSIONS: { key: StatDimension; label: string }[] = [
   { key: 'age', label: '나이대' },
   { key: 'mbti', label: 'MBTI' },
 ]
+
+/** 로딩 중 자리표시용 그룹 라벨 — 실제 칩과 같은 줄 수·너비를 만들기 위함 */
+const PLACEHOLDER_LABELS: Record<StatDimension, readonly string[]> = {
+  gender: ['남자', '여자'],
+  age: AGE_GROUPS,
+  mbti: ['E', 'I', 'T', 'F'],
+}
 
 type Loaded = StatSegment[] | 'error'
 
@@ -64,79 +72,160 @@ function defaultSegmentKey(segments: StatSegment[]): string | null {
   return (segments.find((s) => s.total > 0) ?? segments[0])?.key ?? null
 }
 
-/** 선택한 그룹의 선택지별 가로 막대. 1위(동률 포함)만 primary, 나머지는 회색 */
+function placeholderSegments(
+  dim: StatDimension,
+  optionCount: number,
+): StatSegment[] {
+  return PLACEHOLDER_LABELS[dim].map((label) => ({
+    key: label,
+    label,
+    total: 0,
+    counts: Array.from({ length: optionCount }, () => 0),
+  }))
+}
+
+/** 로딩 중엔 글자를 투명하게 하고 회색 블록으로 — 실제와 같은 마크업이라 높이가 같다 */
+const PLACEHOLDER_TEXT =
+  'animate-pulse rounded bg-brand-gray-50 text-transparent'
+
+function SegmentChips({
+  segments,
+  activeKey,
+  onSelect,
+  placeholder = false,
+}: {
+  segments: StatSegment[]
+  activeKey: string | null
+  onSelect?: (key: string) => void
+  placeholder?: boolean
+}) {
+  return (
+    <div className="flex flex-wrap gap-2" aria-hidden={placeholder}>
+      {segments.map((s) => {
+        const active = !placeholder && s.key === activeKey
+        return (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={active}
+            disabled={placeholder}
+            onClick={() => onSelect?.(s.key)}
+            className={cn(
+              'typo-label-03 inline-flex items-center gap-1 rounded-full border px-3 py-1.5 transition-colors',
+              placeholder
+                ? 'animate-pulse border-transparent bg-brand-gray-50 text-transparent'
+                : active
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-brand-gray-75 bg-card text-brand-gray-200 hover:bg-brand-gray-50',
+            )}
+          >
+            {s.label}
+            <span
+              className={cn(
+                'tabular-nums',
+                !placeholder && (active ? 'opacity-80' : 'text-brand-gray-100'),
+              )}
+            >
+              {s.total.toLocaleString()}명
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * 선택한 그룹의 선택지별 가로 막대. 1위(동률 포함)만 primary, 나머지는 회색.
+ * 0명 그룹은 막대를 보이지 않게 깔고 안내 문구를 겹쳐서, 그룹을 바꿔도 높이가 같다.
+ */
 function SegmentBars({
   segment,
   options,
+  placeholder = false,
 }: {
   segment: StatSegment
   options: StatOption[]
+  placeholder?: boolean
 }) {
-  if (segment.total === 0) {
-    return (
-      <p className="typo-body-02 rounded-xl bg-brand-gray-50 px-4 py-6 text-center text-brand-gray-200">
-        아직 {segment.label} 투표가 없어요
-      </p>
-    )
-  }
-
+  const empty = !placeholder && segment.total === 0
   const percents = toPercents(segment.counts)
   const top = Math.max(...segment.counts)
 
   return (
-    <ul className="flex flex-col gap-4">
-      {options.map((opt, idx) => {
-        const count = segment.counts[idx]
-        const pct = percents[idx]
-        const leads = count === top
-        return (
-          <li key={opt.label} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="typo-label-02 flex min-w-0 items-baseline gap-2 text-foreground">
-                <span className="typo-heading-06 shrink-0 text-primary">
-                  {opt.label}
-                </span>
-                <span className="truncate">{opt.content}</span>
-              </span>
-              <span className="flex shrink-0 items-baseline gap-1.5">
+    <div className="relative" aria-hidden={placeholder}>
+      <ul className={cn('flex flex-col gap-4', empty && 'invisible')}>
+        {options.map((opt, idx) => {
+          const count = segment.counts[idx]
+          const pct = percents[idx]
+          const leads = !placeholder && count === top
+          return (
+            <li key={opt.label} className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-3">
                 <span
                   className={cn(
-                    'typo-title-03 tabular-nums',
-                    leads ? 'text-primary' : 'text-brand-gray-200',
+                    'typo-label-02 flex min-w-0 items-baseline gap-2 text-foreground',
+                    placeholder && PLACEHOLDER_TEXT,
                   )}
                 >
-                  {pct}%
+                  <span
+                    className={cn(
+                      'typo-heading-06 shrink-0',
+                      !placeholder && 'text-primary',
+                    )}
+                  >
+                    {opt.label}
+                  </span>
+                  <span className="truncate">{opt.content}</span>
                 </span>
-                <span className="typo-label-03 tabular-nums text-brand-gray-100">
-                  {count.toLocaleString()}명
+                <span
+                  className={cn(
+                    'flex shrink-0 items-baseline gap-1.5',
+                    placeholder && PLACEHOLDER_TEXT,
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'typo-title-03 tabular-nums',
+                      !placeholder &&
+                        (leads ? 'text-primary' : 'text-brand-gray-200'),
+                    )}
+                  >
+                    {pct}%
+                  </span>
+                  <span
+                    className={cn(
+                      'typo-label-03 tabular-nums',
+                      !placeholder && 'text-brand-gray-100',
+                    )}
+                  >
+                    {count.toLocaleString()}명
+                  </span>
                 </span>
-              </span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-brand-gray-50">
+              </div>
               <div
                 className={cn(
-                  'h-full rounded-full transition-[width] duration-500 ease-out',
-                  leads ? 'bg-primary' : 'bg-brand-gray-75',
+                  'h-2.5 w-full overflow-hidden rounded-full bg-brand-gray-50',
+                  placeholder && 'animate-pulse',
                 )}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-function BarsSkeleton({ rows }: { rows: number }) {
-  return (
-    <div className="flex flex-col gap-4" aria-hidden>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex flex-col gap-1.5">
-          <div className="h-4 w-2/3 animate-pulse rounded bg-brand-gray-50" />
-          <div className="h-2.5 w-full animate-pulse rounded-full bg-brand-gray-50" />
-        </div>
-      ))}
+              >
+                <div
+                  className={cn(
+                    'h-full rounded-full transition-[width] duration-500 ease-out',
+                    leads ? 'bg-primary' : 'bg-brand-gray-75',
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {empty && (
+        <p className="typo-body-02 absolute inset-0 flex items-center justify-center rounded-xl bg-brand-gray-50 text-center text-brand-gray-200">
+          아직 {segment.label} 투표가 없어요
+        </p>
+      )}
     </div>
   )
 }
@@ -148,125 +237,130 @@ export default function VoteChart({
   setShowStatsAction,
 }: VoteChartProps) {
   const [dimension, setDimension] = useState<StatDimension>('gender')
-  const [segmentKey, setSegmentKey] = useState<string | null>(null)
+  // 기준별로 고른 그룹. 없으면 표가 있는 첫 그룹
+  const [pickedKeys, setPickedKeys] = useState<
+    Partial<Record<StatDimension, string>>
+  >({})
   const [loaded, setLoaded] = useState<Partial<Record<StatDimension, Loaded>>>(
     {},
   )
+  const [requested, setRequested] = useState(false)
 
-  const current = loaded[dimension]
+  // 처음 펼칠 때 세 기준을 한꺼번에 받아 둔다 → 탭 전환 시 로딩 화면이 끼지 않음
+  useEffect(() => {
+    if (!showStats || requested) return
+    setRequested(true)
+  }, [showStats, requested])
 
   useEffect(() => {
-    if (!showStats || current !== undefined) return
+    if (!requested) return
     let cancelled = false
-    loadDimension(voteId, dimension, options)
-      .then((segments) => {
-        if (cancelled) return
-        setLoaded((prev) => ({ ...prev, [dimension]: segments }))
-        setSegmentKey(defaultSegmentKey(segments))
-      })
-      .catch(() => {
-        if (!cancelled) setLoaded((prev) => ({ ...prev, [dimension]: 'error' }))
-      })
+    for (const { key } of DIMENSIONS) {
+      loadDimension(voteId, key, options)
+        .then((segments) => {
+          if (!cancelled) setLoaded((prev) => ({ ...prev, [key]: segments }))
+        })
+        .catch(() => {
+          if (!cancelled) setLoaded((prev) => ({ ...prev, [key]: 'error' }))
+        })
+    }
     return () => {
       cancelled = true
     }
-  }, [voteId, dimension, options, showStats, current])
+  }, [requested, voteId, options])
 
-  const changeDimension = (next: StatDimension) => {
-    setDimension(next)
-    const cached = loaded[next]
-    setSegmentKey(Array.isArray(cached) ? defaultSegmentKey(cached) : null)
-  }
-
+  const current = loaded[dimension]
   const segments = Array.isArray(current) ? current : null
-  const selected = segments?.find((s) => s.key === segmentKey) ?? null
+  const selectedKey = segments
+    ? (pickedKeys[dimension] ?? defaultSegmentKey(segments))
+    : null
+  const selected = segments?.find((s) => s.key === selectedKey) ?? null
+
+  const toggle = (
+    <button
+      type="button"
+      className="typo-label-01 flex w-full items-center justify-between rounded-2xl border border-brand-gray-75 bg-card px-5 py-4 text-foreground transition-colors hover:bg-brand-gray-50"
+      onClick={() => setShowStatsAction(!showStats)}
+      aria-expanded={showStats}
+    >
+      <span>투표 결과 자세히 보기</span>
+      <Icon
+        icon={showStats ? 'icon-park-outline:up' : 'icon-park-outline:down'}
+        width={20}
+        aria-hidden
+      />
+    </button>
+  )
+
+  const tabs = (
+    <div
+      role="tablist"
+      aria-label="통계 기준"
+      className="grid grid-cols-3 gap-1 rounded-xl bg-brand-gray-50 p-1"
+    >
+      {DIMENSIONS.map((d) => {
+        const active = d.key === dimension
+        return (
+          <button
+            key={d.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => setDimension(d.key)}
+            className={cn(
+              'typo-label-02 rounded-lg py-2 transition-colors',
+              active
+                ? 'bg-card text-primary shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                : 'text-brand-gray-200 hover:text-foreground',
+            )}
+          >
+            {d.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  let body
+  if (current === 'error') {
+    body = (
+      <p className="typo-body-02 py-6 text-center text-brand-gray-200">
+        통계를 불러오지 못했어요. 잠시 후 다시 열어주세요.
+      </p>
+    )
+  } else if (segments && selected) {
+    body = (
+      <>
+        <SegmentChips
+          segments={segments}
+          activeKey={selectedKey}
+          onSelect={(key) =>
+            setPickedKeys((prev) => ({ ...prev, [dimension]: key }))
+          }
+        />
+        <SegmentBars segment={selected} options={options} />
+      </>
+    )
+  } else {
+    const placeholders = placeholderSegments(dimension, options.length)
+    body = (
+      <>
+        <SegmentChips segments={placeholders} activeKey={null} placeholder />
+        <SegmentBars segment={placeholders[0]} options={options} placeholder />
+      </>
+    )
+  }
 
   return (
     <div className="mt-4 flex flex-col gap-3">
-      <button
-        type="button"
-        className="typo-label-01 flex w-full items-center justify-between rounded-2xl border border-brand-gray-75 bg-card px-5 py-4 text-foreground transition-colors hover:bg-brand-gray-50"
-        onClick={() => setShowStatsAction(!showStats)}
-        aria-expanded={showStats}
-      >
-        <span>투표 결과 자세히 보기</span>
-        <Icon
-          icon={showStats ? 'icon-park-outline:up' : 'icon-park-outline:down'}
-          width={20}
-          aria-hidden
-        />
-      </button>
+      {toggle}
       {showStats && (
-        <div className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-[0_0_4px_rgba(0,0,0,0.06)]">
-          <div
-            role="tablist"
-            aria-label="통계 기준"
-            className="grid grid-cols-3 gap-1 rounded-xl bg-brand-gray-50 p-1"
-          >
-            {DIMENSIONS.map((d) => {
-              const active = d.key === dimension
-              return (
-                <button
-                  key={d.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => changeDimension(d.key)}
-                  className={cn(
-                    'typo-label-02 rounded-lg py-2 transition-colors',
-                    active
-                      ? 'bg-card text-primary shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                      : 'text-brand-gray-200 hover:text-foreground',
-                  )}
-                >
-                  {d.label}
-                </button>
-              )
-            })}
-          </div>
-
-          {current === 'error' && (
-            <p className="typo-body-02 py-6 text-center text-brand-gray-200">
-              통계를 불러오지 못했어요. 잠시 후 다시 열어주세요.
-            </p>
-          )}
-
-          {current === undefined && <BarsSkeleton rows={options.length} />}
-
-          {segments && (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {segments.map((s) => {
-                  const active = s.key === segmentKey
-                  return (
-                    <button
-                      key={s.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSegmentKey(s.key)}
-                      className={cn(
-                        'typo-label-03 inline-flex items-center gap-1 rounded-full border px-3 py-1.5 transition-colors',
-                        active
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-brand-gray-75 bg-card text-brand-gray-200 hover:bg-brand-gray-50',
-                      )}
-                    >
-                      {s.label}
-                      <span
-                        className={cn(
-                          'tabular-nums',
-                          active ? 'opacity-80' : 'text-brand-gray-100',
-                        )}
-                      >
-                        {s.total.toLocaleString()}명
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              {selected && <SegmentBars segment={selected} options={options} />}
-            </>
-          )}
+        <div
+          className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-[0_0_4px_rgba(0,0,0,0.06)]"
+          aria-busy={current === undefined}
+        >
+          {tabs}
+          {body}
         </div>
       )}
     </div>
