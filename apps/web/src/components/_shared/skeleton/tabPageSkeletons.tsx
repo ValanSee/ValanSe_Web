@@ -1,5 +1,8 @@
 import Header from '@/components/_shared/header'
-import { BalanseListSkeleton } from '@/components/_shared/skeleton/balanseListSkeleton'
+import {
+  BalanseListHeadSkeleton,
+  BalanseListSkeleton,
+} from '@/components/_shared/skeleton/balanseListSkeleton'
 import Loading from '@/components/_shared/loading'
 
 const BLOCK = 'animate-pulse rounded-xl bg-brand-gray-50'
@@ -10,6 +13,7 @@ export function BalansePageSkeleton() {
     <div className={ROOT} aria-busy aria-hidden>
       <Header className="lg:hidden" titleAs="p" title="밸런스 게임" />
       <div className="h-11 border-b border-brand-gray-75 lg:hidden" />
+      <BalanseListHeadSkeleton />
       <BalanseListSkeleton />
     </div>
   )
