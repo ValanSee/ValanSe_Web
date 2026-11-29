@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import AboutPage from '@/components/pages/about/aboutPage'
-import { ABOUT_FAQS, PLAY_STORE_URL } from '@/constants/about'
+import { ABOUT_FAQS, APP_STORE_URL, PLAY_STORE_URL } from '@/constants/about'
 import { BASE_OPEN_GRAPH, SITE_NAME, SITE_URL } from '@/constants/seo'
 import { JsonLd } from '@/components/_shared/jsonLd'
 
@@ -30,7 +30,7 @@ const JSON_LD = [
     alternateName: '발란세',
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/assets/logo.svg`,
-    sameAs: [PLAY_STORE_URL],
+    sameAs: [PLAY_STORE_URL, APP_STORE_URL],
   },
   {
     '@context': 'https://schema.org',
