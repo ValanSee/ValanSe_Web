@@ -340,7 +340,7 @@ function PollCard({
               {localTotalParticipants.toLocaleString()}명 참여 중
             </div>
           </div>
-          <PollOptionsSkeleton hasImages={hasImages} />
+          <PollOptionsSkeleton hasImages={hasImages} options={localOptions} />
         </div>
       </article>
     </>
