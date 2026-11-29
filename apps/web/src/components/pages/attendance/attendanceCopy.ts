@@ -16,12 +16,21 @@ export function attendanceCacheKey(date: string): string {
   return `${ATTENDANCE_CACHE_PREFIX}${date}`
 }
 
-/** 그날 출석 완료를 sessionStorage 에 남긴다 (사파리 비공개 모드 등 저장 실패는 무시) */
+/** 출석 완료를 알리는 window 이벤트 — GNB 처럼 계속 살아 있는 구독자가 점을 바로 끈다 */
+export const ATTENDED_EVENT = 'valanse:attended'
+
+/**
+ * 그날 출석 완료를 sessionStorage 에 남기고 이벤트로 알린다
+ * (사파리 비공개 모드 등 저장 실패는 무시)
+ */
 export function markAttendedToday(date: string): void {
   try {
     sessionStorage.setItem(attendanceCacheKey(date), '1')
   } catch {
     // 저장 못 해도 화면 동작에는 영향 없음
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(ATTENDED_EVENT, { detail: date }))
   }
 }
 
