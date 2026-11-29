@@ -85,7 +85,7 @@ function MyPage() {
   const pointValue =
     point !== null
       ? `${point.toLocaleString()}P`
-      : pointFailed
+      : pointHistory || pointFailed
         ? '-P'
         : valueSkeleton
   const titleValue = equippedTitle
