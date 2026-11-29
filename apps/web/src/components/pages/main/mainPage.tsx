@@ -3,7 +3,13 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Icon } from '@/components/ui/icon'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/_shared/header'
 import SectionHeader from '@/components/_shared/sectionHeader'
@@ -110,8 +116,11 @@ const MainPage = ({
   const [daily, setDaily] = useState<DailyVoteToday | null>(
     initialDaily ?? null,
   )
-  // 다시 조회한 결과가 바뀌었을 때만 올려 카드(key)를 새로 마운트 → 카드 내부 상태를 새 데이터로 초기화
+  // 다시 조회한 결과가 바뀌었을 때만 올려 카드(key)를 새로 마운트 → 카드 내부 상태를 새 데이터로 초기화.
+  // 마운트 직후 로그인 기준 첫 동기화는 올리지 않는다 (카드가 props 로 상태를 맞춤 → 다시 마운트되며 깜빡이지 않음)
   const [dailyVersion, setDailyVersion] = useState(0)
+  // 로그인 기준 첫 조회가 끝났는지. 그 전엔 토큰 보유자에게 선택지 자리 스켈레톤 (globals.css data-daily-pending)
+  const [dailySynced, setDailySynced] = useState(false)
   // 비교용 최신 daily (비동기 조회 결과를 반영할 때 렌더 시점 값이 아닌 최신 값과 비교)
   const dailyRef = useRef<DailyVoteToday | null>(initialDaily ?? null)
   // 가장 최근에 시작한 조회 번호. 늦게 도착한 이전 조회 결과는 버린다
@@ -157,32 +166,44 @@ const MainPage = ({
    * 오늘의 밸런스 다시 조회. 가장 최근 조회만 반영하고, 이미 마감된 게임은 반영하지 않는다.
    * 게임·마감·내 참여·차단 여부가 바뀌었을 때만 카드를 새로 마운트한다.
    */
-  const refetchDaily = useCallback(async (): Promise<DailyRefetchResult> => {
-    const seq = ++requestSeqRef.current
-    let next: DailyVoteToday | null
-    try {
-      next = await fetchDailyToday()
-    } catch {
-      return seq === requestSeqRef.current
-        ? { status: 'failed' }
-        : { status: 'superseded' }
-    }
-    if (!mountedRef.current || seq !== requestSeqRef.current) {
-      return { status: 'superseded' }
-    }
-    if (
-      next &&
-      (handledEndsAtRef.current.has(next.endsAt) ||
-        Date.parse(next.endsAt) <= Date.now())
-    ) {
-      return { status: 'expired' }
-    }
-    const changed = isDailyChanged(dailyRef.current, next)
-    dailyRef.current = next
-    setDaily(next)
-    if (changed) setDailyVersion((v) => v + 1)
-    return { status: 'ok', data: next }
-  }, [])
+  const refetchDaily = useCallback(
+    async ({
+      initialSync = false,
+    }: { initialSync?: boolean } = {}): Promise<DailyRefetchResult> => {
+      const seq = ++requestSeqRef.current
+      let next: DailyVoteToday | null
+      try {
+        next = await fetchDailyToday()
+      } catch {
+        if (seq !== requestSeqRef.current) return { status: 'superseded' }
+        // 실패해도 스켈레톤은 걷고 SSR(비로그인) 카드를 보여 준다
+        setDailySynced(true)
+        return { status: 'failed' }
+      }
+      if (!mountedRef.current || seq !== requestSeqRef.current) {
+        return { status: 'superseded' }
+      }
+      setDailySynced(true)
+      if (
+        next &&
+        (handledEndsAtRef.current.has(next.endsAt) ||
+          Date.parse(next.endsAt) <= Date.now())
+      ) {
+        return { status: 'expired' }
+      }
+      const prev = dailyRef.current
+      const changed = isDailyChanged(prev, next)
+      dailyRef.current = next
+      setDaily(next)
+      // 첫 동기화에서 같은 게임이면 다시 마운트하지 않고 카드가 새 props(my 등)로 상태를 맞춘다
+      const sameGame = !!prev && !!next && prev.voteId === next.voteId
+      if (changed && !(initialSync && sameGame)) {
+        setDailyVersion((v) => v + 1)
+      }
+      return { status: 'ok', data: next }
+    },
+    [],
+  )
 
   const handlePendingVoteHandled = useCallback(
     () => setPendingDailyVote(null),
@@ -225,12 +246,23 @@ const MainPage = ({
     }
   }, [])
 
+  // 클라이언트 이동 시엔 인라인 스크립트가 안 돌므로 페인트 전에 토큰 여부를 다시 반영 (스켈레톤 CSS 기준)
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute(
+      'data-has-token',
+      Boolean(getAccessToken()),
+    )
+  }, [])
+
   // 로그인 상태면 내 참여 정보(my)·차단 여부를 채우려고, SSR 이 실패했으면 비어 있어서 다시 조회
   useEffect(() => {
     const loggedIn = !!getAccessToken()
     setIsLoggedIn(loggedIn)
-    if (!loggedIn && initialDaily !== undefined) return
-    void refetchDaily().then((result) => {
+    if (!loggedIn && initialDaily !== undefined) {
+      setDailySynced(true)
+      return
+    }
+    void refetchDaily({ initialSync: true }).then((result) => {
       // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
       if (!loggedIn || result.status !== 'ok' || !result.data) return
       const pending = readPendingDailyVote(result.data)
@@ -328,6 +360,7 @@ const MainPage = ({
                 key={`${visibleDaily.voteId}:${dailyVersion}`}
                 data={visibleDaily}
                 isLoggedIn={isLoggedIn}
+                syncing={!dailySynced}
                 onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
                 onStale={() => void handleDailyStale(visibleDaily.voteId)}
                 pendingOptionId={
@@ -375,12 +408,11 @@ const MainPage = ({
             shadowClassName="lg:hidden"
             className="flex gap-4 px-4 lg:grid lg:grid-cols-3 lg:gap-ds-4 lg:px-0"
           >
-            {CATEGORIES.map((c, index) => (
+            {CATEGORIES.map((c) => (
               <Link
                 key={c.param}
                 href={`/balanse?category=${c.param}`}
-                style={{ animationDelay: `${index * 50}ms` }}
-                className="flex shrink-0 flex-col items-center gap-2 transition-transform duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both active:scale-95"
+                className="flex shrink-0 flex-col items-center gap-2 transition-transform duration-300 active:scale-95"
               >
                 <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-gray-50">
                   <Icon icon={c.icon} width={32} aria-hidden />
@@ -408,12 +440,9 @@ const MainPage = ({
           <EmptyState text="아직 올라온 밸런스가 없어요" />
         ) : (
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-3 lg:gap-ds-4">
-            {visibleLatest.map((v, index) => (
-              <div
-                key={v.id}
-                className="duration-300 animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
-                style={{ animationDelay: `${index * 60}ms` }}
-              >
+            {/* 카드별 등장 애니메이션은 두지 않는다 (페이지 전환 애니메이션과 겹쳐 탭 이동마다 깜빡임) */}
+            {visibleLatest.map((v) => (
+              <div key={v.id}>
                 <BalanseVoteCard data={v} />
               </div>
             ))}

@@ -23,8 +23,11 @@ import {
 } from '@/constants/seo'
 import { GA_MEASUREMENT_ID } from '@/lib/analytics'
 
-// 토큰은 localStorage 에만 있어 서버가 로그인 여부를 모름 → 첫 페인트 전에 html 에 표시 (투표 상세 스켈레톤용)
-const HAS_TOKEN_SCRIPT = `try{if(localStorage.getItem('access_token'))document.documentElement.setAttribute('data-has-token','')}catch(e){}`
+// 토큰은 localStorage 에만 있어 서버가 로그인 여부를 모름 → 첫 페인트 전에 html 에 표시 (투표 상세 · 홈 오늘의 밸런스 스켈레톤용)
+// 같은 자리에서 Android 앱 WebView 도 표시 (Apple 로그인 버튼 숨김용). 판별은 utils/appleLogin.ts canUseAppleLogin 과 같게:
+// 앱 브릿지(__ANDROID_BRIDGE_READY__, iOS 앱도 심음)는 있고 네이티브 Apple 로그인(iOS 만)은 없음.
+// 사전 주입이 늦을 수 있어 DOMContentLoaded · load 에서도 다시 확인 (버튼 컴포넌트도 마운트 후 한 번 더 확인)
+const HAS_TOKEN_SCRIPT = `try{var d=document.documentElement;if(localStorage.getItem('access_token'))d.setAttribute('data-has-token','');var a=function(){if(window.__ANDROID_BRIDGE_READY__&&!window.__NATIVE_APPLE_LOGIN__)d.setAttribute('data-android-app','')};a();document.addEventListener('DOMContentLoaded',a);window.addEventListener('load',a)}catch(e){}`
 
 // 앱(Android WebView)에서만 확대를 막는다. 웹은 접근성을 위해 확대 허용
 // 앱은 __ANDROID_BRIDGE_READY__ 를 심으므로 이를 기준으로 판별. Android 의 사전 주입은 늦을 수 있어 DOMContentLoaded · load 에서도 다시 확인
@@ -128,7 +131,7 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      // 아래 인라인 스크립트가 hydration 전에 data-has-token 을 붙임
+      // 아래 인라인 스크립트가 hydration 전에 data-has-token · data-android-app 을 붙임
       suppressHydrationWarning
     >
       <head>
