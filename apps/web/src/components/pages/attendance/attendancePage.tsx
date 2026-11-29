@@ -14,6 +14,7 @@ import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 import type { AttendanceStatus } from '@/types/attendance'
 import AttendanceHeroCard from './attendanceHeroCard'
 import AttendanceCalendar from './attendanceCalendar'
+import { kstTodayString } from '@/components/pages/today/todayDate'
 import {
   attendanceToday,
   dailyStreakLabel,
@@ -93,6 +94,8 @@ export default function AttendancePage() {
   const [dailyStreak, setDailyStreak] = useState<number | null>(null)
   // 연타해도 요청은 한 번만 (state 반영 전 두 번째 클릭 차단)
   const attendingRef = useRef(false)
+  // 조회한 기준 날짜(KST) — 자정을 넘겨 돌아오면 다시 조회
+  const loadedDateRef = useRef(kstTodayString())
 
   const applyStatus = useCallback((next: AttendanceStatus) => {
     setStatus(next)
@@ -102,6 +105,7 @@ export default function AttendancePage() {
   /** 현황 조회. 성공 여부를 돌려준다 */
   const load = useCallback(async (): Promise<boolean> => {
     setLoadFailed(false)
+    loadedDateRef.current = kstTodayString()
     try {
       applyStatus(await fetchAttendanceMe())
       return true
@@ -112,13 +116,33 @@ export default function AttendancePage() {
     }
   }, [applyStatus])
 
-  useEffect(() => {
-    void load()
+  const loadDailyStreak = useCallback(() => {
     // 연속 참여 줄은 부가 정보라 실패해도 숨기기만 한다
     fetchDailyToday()
       .then((today) => setDailyStreak(today?.myStreak?.current ?? null))
       .catch(() => setDailyStreak(null))
-  }, [load])
+  }, [])
+
+  useEffect(() => {
+    void load()
+    loadDailyStreak()
+  }, [load, loadDailyStreak])
+
+  // 켜 둔 채 KST 자정을 넘겼다가 돌아오면(앱 복귀·탭 전환) 어제 화면 대신 새로 조회
+  useEffect(() => {
+    const refreshIfDateChanged = () => {
+      if (document.visibilityState === 'hidden') return
+      if (kstTodayString() === loadedDateRef.current) return
+      void load()
+      loadDailyStreak()
+    }
+    document.addEventListener('visibilitychange', refreshIfDateChanged)
+    window.addEventListener('focus', refreshIfDateChanged)
+    return () => {
+      document.removeEventListener('visibilitychange', refreshIfDateChanged)
+      window.removeEventListener('focus', refreshIfDateChanged)
+    }
+  }, [load, loadDailyStreak])
 
   const handleAttend = async () => {
     if (attendingRef.current || !status || status.attendedToday) return
