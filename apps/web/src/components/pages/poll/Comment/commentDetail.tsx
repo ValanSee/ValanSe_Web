@@ -259,7 +259,14 @@ const CommentDetail = ({
           댓글{' '}
           <span className="text-brand-gray-100">{localComments.length}</span>
         </h2>
-        <div className="flex gap-1">
+        <div className="flex items-center gap-1">
+          {/* 정렬 재조회 표시. 자리를 늘 차지해 버튼 위치가 흔들리지 않게 invisible 로 토글 */}
+          <Icon
+            icon="line-md:loading-twotone-loop"
+            width={16}
+            aria-hidden
+            className={cn('text-brand-gray-100', !loading && 'invisible')}
+          />
           {(['popular', 'latest'] as const).map((s) => (
             <button
               key={s}
@@ -280,15 +287,24 @@ const CommentDetail = ({
         </div>
       </div>
 
-      {loading && (
+      {/* 목록이 비어 있을 때만 문구로 대신하고, 정렬 재조회 중엔 이전 목록을 흐리게 유지해 높이·스크롤이 튀지 않게 */}
+      {loading && localComments.length === 0 && (
         <p className="typo-body-c-01 py-4 text-center text-brand-gray-100">
           댓글을 불러오는 중…
         </p>
       )}
 
-      {!loading &&
-        localComments.map((comment, idx) => {
-          const key = `${comment.commentId}-${idx}`
+      <div
+        aria-busy={loading || undefined}
+        className={cn(
+          'flex flex-col gap-4 transition-opacity',
+          loading && 'pointer-events-none opacity-50',
+          localComments.length === 0 && 'hidden',
+        )}
+      >
+        {localComments.map((comment) => {
+          // 정렬이 바뀌어도 같은 댓글은 재마운트되지 않도록 id 만 key 로
+          const key = comment.commentId
 
           // 내가 신고한 댓글은 관리자 처리 전까지 가려 둔다
           if (isReported('COMMENT', comment.commentId)) {
@@ -508,6 +524,7 @@ const CommentDetail = ({
             </article>
           )
         })}
+      </div>
 
       {onClose && (
         <button
