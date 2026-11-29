@@ -54,6 +54,7 @@
 
 - iOS 앱(`window.__NATIVE_APPLE_LOGIN__`) · 일반 브라우저: 표시
 - Android 앱 WebView(`__ANDROID_BRIDGE_READY__` 이고 네이티브 Apple 로그인 없음): 숨김 — Apple JS 팝업이 열리지 않고, Android 는 Apple 로그인 의무가 없음
+- (2026-11-29) 기본으로 렌더하고 Android 앱만 숨긴다. `layout.tsx` 인라인 스크립트가 첫 페인트 전 `html[data-android-app]` 을 붙여 CSS 로 숨기고(브릿지 주입이 늦으면 DOMContentLoaded·load·마운트 후 재확인) → 버튼이 늦게 나타나 로고·슬로건을 밀던 문제 제거
 
 **사용자 액션**
 

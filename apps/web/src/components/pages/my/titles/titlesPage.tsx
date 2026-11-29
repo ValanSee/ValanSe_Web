@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Header from '@/components/_shared/header'
-import Loading from '@/components/_shared/loading'
+import {
+  myPageRootClass,
+  TitlesBodySkeleton,
+} from '@/components/_shared/skeleton/mySkeletons'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import {
@@ -21,7 +24,6 @@ import TitleCard from './titleCard'
 import TitleEquipModal from './titleEquipModal'
 import TitlePurchaseModal from './titlePurchaseModal'
 import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 
 type ModalState = { mode: 'equip' | 'purchase'; title: Title } | null
 
@@ -60,7 +62,23 @@ const TitlesPage = () => {
 
   const point = pointHistory?.[0]?.remainingPoint ?? 0
 
-  if (!titles) return <Loading />
+  const header = (
+    <Header
+      title="칭호"
+      showBackButton
+      onBackClick={() => router.push('/my')}
+    />
+  )
+
+  // loading.tsx 와 같은 헤더 + 본문 스켈레톤을 이어 보여준다 (로고 로더 없이)
+  if (!titles) {
+    return (
+      <div className={myPageRootClass()}>
+        {header}
+        <TitlesBodySkeleton />
+      </div>
+    )
+  }
 
   const ownedAll = [...titles.defaultTitles, ...titles.ownedTitles]
   const lockedAll = titles.lockedTitles
@@ -101,14 +119,8 @@ const TitlesPage = () => {
   }
 
   return (
-    <div
-      className={cn('flex min-h-screen flex-col bg-card', DESKTOP_PAGE_COLUMN)}
-    >
-      <Header
-        title="칭호"
-        showBackButton
-        onBackClick={() => router.push('/my')}
-      />
+    <div className={myPageRootClass()}>
+      {header}
       <TitleCurrentSection equipped={equipped} point={point} />
       <div className="h-2 bg-brand-gray-50" />
       <TitleTabs
