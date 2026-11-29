@@ -11,7 +11,10 @@ import { useSlideDirection } from '@/hooks/utils/useSlideDirection'
 import { slideInClass } from '@/lib/slideTransition'
 import { MyVoteHistoryItem } from '@/types/my/history'
 import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
+import {
+  HistoryListSkeleton,
+  myPageRootClass,
+} from '@/components/_shared/skeleton/mySkeletons'
 
 const CATEGORIES = [
   { label: '전체', value: 'ALL' },
@@ -19,8 +22,6 @@ const CATEGORIES = [
   { label: '음식', value: 'FOOD' },
   { label: '기타', value: 'ETC' },
 ] as const
-
-const SKELETON_BLOCK = 'animate-pulse rounded-xl bg-brand-gray-50'
 
 type Sort = 'latest' | 'popular'
 
@@ -114,9 +115,7 @@ const HistoryPage = ({ mode }: HistoryPageProps) => {
   }, [category, sort, mode])
 
   return (
-    <div
-      className={cn('flex min-h-screen flex-col bg-card', DESKTOP_PAGE_COLUMN)}
-    >
+    <div className={myPageRootClass()}>
       <Header
         title={title}
         showBackButton
@@ -144,22 +143,9 @@ const HistoryPage = ({ mode }: HistoryPageProps) => {
           <Icon icon="icon-park-solid:down-one" width={14} aria-hidden />
         </button>
       </div>
+      {/* 첫 진입은 모바일 · PC 모두 스켈레톤 (빈 목록 문구가 먼저 보이지 않게) */}
       {!result ? (
-        <>
-          {/* 첫 진입 스켈레톤은 모바일 전용 */}
-          <div
-            className="flex flex-col gap-3 px-4 pb-24 pt-3 lg:hidden"
-            aria-hidden
-          >
-            {[0, 1, 2].map((i) => (
-              <div key={i} className={`${SKELETON_BLOCK} h-40`} />
-            ))}
-          </div>
-          {/* PC 는 기존 동작 유지 */}
-          <div className="hidden flex-col gap-3 px-4 pb-24 pt-3 lg:flex">
-            {renderListContent([], null)}
-          </div>
-        </>
+        <HistoryListSkeleton />
       ) : (
         <div
           key={`${result.category}:${result.sort}`}

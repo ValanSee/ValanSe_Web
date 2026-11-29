@@ -12,12 +12,15 @@ import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { fetchMypageDataThunk } from '@/store/thunks/memberThunks'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { getTimeAgo } from '@/utils/getTimeAgo'
-import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
+import {
+  CommentListSkeleton,
+  myPageRootClass,
+} from '@/components/_shared/skeleton/mySkeletons'
 
 const CommentPage = () => {
   const router = useRouter()
-  const [comments, setComments] = useState<MyCommentsResponse[]>([])
+  // null = 아직 첫 응답 전. 이때는 빈 목록 문구 대신 스켈레톤
+  const [comments, setComments] = useState<MyCommentsResponse[] | null>(null)
   const [sort, setSort] = useState<'latest' | 'oldest'>('latest')
   const [selected, setSelected] = useState<number[]>([])
   const memberState = useAppSelector((s) => s.member.mypageData)
@@ -34,6 +37,7 @@ const CommentPage = () => {
         setComments(data)
       } catch (e) {
         console.error('댓글 조회 실패', e)
+        setComments((prev) => prev ?? [])
       }
     })()
   }, [sort])
@@ -53,12 +57,7 @@ const CommentPage = () => {
     setSelected((prev) => (on ? [...prev, id] : prev.filter((v) => v !== id)))
 
   return (
-    <div
-      className={cn(
-        'flex min-h-screen flex-col bg-card pb-24',
-        DESKTOP_PAGE_COLUMN,
-      )}
-    >
+    <div className={myPageRootClass(true)}>
       <Header
         title="내가 작성한 댓글"
         showBackButton
@@ -79,7 +78,8 @@ const CommentPage = () => {
       </div>
 
       <div className="flex flex-col gap-3 px-4 pt-3">
-        {comments.map((comment) => (
+        {comments === null && <CommentListSkeleton />}
+        {comments?.map((comment) => (
           <article
             key={comment.id}
             className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-[0_0_4px_rgba(0,0,0,0.06)]"
@@ -124,7 +124,7 @@ const CommentPage = () => {
             </div>
           </article>
         ))}
-        {comments.length === 0 && (
+        {comments?.length === 0 && (
           <p className="typo-body-b-01 py-8 text-center text-brand-gray-100">
             아직 작성한 댓글이 없어요
           </p>
