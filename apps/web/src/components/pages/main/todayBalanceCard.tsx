@@ -95,7 +95,15 @@ export default function TodayBalanceCard({
       const daily = res.daily
       if (!daily) return
       if (daily.todayTally) setTally(daily.todayTally)
-      if (daily.streak) setStreakFromVote(daily.streak)
+      if (daily.streak) {
+        const nextStreak = daily.streak
+        // 서버는 그날 두 번째 요청부터 rewarded 를 비우므로, 비어 있으면 앞서 받은 달성 칩을 유지
+        setStreakFromVote((prev) =>
+          nextStreak.rewarded.length === 0 && prev?.rewarded.length
+            ? { ...nextStreak, rewarded: prev.rewarded }
+            : nextStreak,
+        )
+      }
       // 포인트를 실제로 받았을 때만 "받았어요". alreadyRewarded 는 "오늘 이미 참여"
       if (daily.reward?.point > 0) setRewardState('justRewarded')
       else if (daily.reward?.alreadyRewarded) {
