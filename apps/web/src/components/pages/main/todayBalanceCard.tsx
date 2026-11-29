@@ -30,6 +30,11 @@ export interface TodayBalanceCardSeed {
 interface Props {
   data: DailyVoteToday
   isLoggedIn: boolean
+  /**
+   * 로그인 기준 내 참여(my) 동기화 중. 토큰 보유자에겐 선택지~보상 칩 자리에 스켈레톤
+   * (노출은 globals.css 의 html[data-has-token] [data-daily-pending] 규칙 → SSR 첫 페인트부터 적용)
+   */
+  syncing?: boolean
   /** 자정(endsAt)이 지나면 한 번 호출 — 오늘 게임 다시 조회 */
   onExpire?: () => void
   /** 투표가 404 (오늘 게임이 삭제·교체됨) 일 때 — 오늘 게임 다시 조회 */
@@ -51,6 +56,7 @@ interface Props {
 export default function TodayBalanceCard({
   data,
   isLoggedIn,
+  syncing,
   onExpire,
   onStale,
   pendingOptionId,
@@ -72,6 +78,16 @@ export default function TodayBalanceCard({
   const [rewardState, setRewardState] = useState<LoggedInRewardState>(
     initialState?.rewardState ?? (data.my ? 'participated' : 'notParticipated'),
   )
+
+  // 같은 게임의 새 데이터(로그인 기준 첫 동기화로 my 가 채워짐 등)가 오면 다시 마운트하지 않고 상태만 맞춘다.
+  // 렌더 중 이전 props 와 비교해 갱신하는 React 권장 패턴 (게임이 바뀌면 부모가 key 로 다시 마운트)
+  const [syncedData, setSyncedData] = useState(data)
+  if (syncedData !== data) {
+    setSyncedData(data)
+    setSelectedId(data.my?.currentOptionId ?? null)
+    setTally({ aCount: data.todayACount, bCount: data.todayBCount })
+    setRewardState(data.my ? 'participated' : 'notParticipated')
+  }
 
   const { submit, isVoting } = useVoteAction({
     voteId: data.voteId,
@@ -220,16 +236,44 @@ export default function TodayBalanceCard({
     <span className={chipClass}>{chipContent}</span>
   )
 
+  const messageLine = (
+    <p className="typo-body-c-02 mt-2 text-center text-primary-foreground">
+      {message}
+    </p>
+  )
+
+  const skeleton = (
+    <div data-daily-skeleton aria-hidden className="absolute inset-0">
+      <div className="flex h-full animate-pulse flex-col">
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="h-12 rounded-xl bg-card/30" />
+          <div className="h-12 rounded-xl bg-card/30" />
+        </div>
+        <div className="mt-3 h-1.5 rounded-full bg-card/30" />
+        <div className="mx-auto mt-3 h-4 w-3/5 rounded bg-card/30" />
+        <div className="mx-auto mt-3 h-6 w-28 rounded-full bg-card/30" />
+      </div>
+    </div>
+  )
+
   return (
-    <article className="bg-hero-trending relative overflow-hidden rounded-2xl p-4 shadow-[0_0_4px_rgba(0,0,0,0.08)] duration-500 animate-in fade-in slide-in-from-bottom-2">
+    // 등장 애니메이션은 두지 않는다 (페이지 전환 애니메이션과 겹치고, 다시 마운트될 때마다 카드가 다시 떠올라 깜빡임)
+    <article
+      data-daily-pending={syncing ? '' : undefined}
+      className="bg-hero-trending relative overflow-hidden rounded-2xl p-4 shadow-[0_0_4px_rgba(0,0,0,0.08)]"
+    >
       {topRow}
       {question}
-      {options}
-      {ratio}
-      <p className="typo-body-c-02 mt-2 text-center text-primary-foreground">
-        {message}
-      </p>
-      <div className="flex justify-center">{chip}</div>
+      <div className="relative">
+        {/* 동기화 전엔 visibility 로만 가려 자리를 유지 → 내 참여가 반영돼도 높이가 그대로 */}
+        <div data-daily-content>
+          {options}
+          {ratio}
+          {messageLine}
+          <div className="flex justify-center">{chip}</div>
+        </div>
+        {skeleton}
+      </div>
     </article>
   )
 }
