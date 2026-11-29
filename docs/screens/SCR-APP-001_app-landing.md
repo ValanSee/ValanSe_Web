@@ -9,7 +9,7 @@
 | 경로 | `/app` |
 | 인증 필요 | ✗ |
 | 작성일 | 2026-10-28 |
-| 최종 수정일 | 2026-10-28 |
+| 최종 수정일 | 2026-11-29 |
 | 관련 디자인 | 없음 (Play 스토어 스크린샷 · 그래픽 이미지 톤 재사용) |
 
 ## 🎯 화면 목적
@@ -26,7 +26,7 @@
 
 - API 호출 없는 정적 페이지 (서버 컴포넌트)
 - title `ValanSe(발란세) 앱 다운로드 · 밸런스게임 투표 앱`, canonical `/app`
-- JSON-LD: MobileApplication (ANDROID, `installUrl` Google Play, 무료) · BreadcrumbList (홈 › 앱 다운로드)
+- JSON-LD: MobileApplication (ANDROID, IOS, `installUrl` Google Play · App Store, 무료) · BreadcrumbList (홈 › 앱 다운로드)
 
 ## 📐 레이아웃 구성
 
@@ -43,7 +43,7 @@
 ### 스토어 버튼
 
 - `Google Play에서 받기` — `PLAY_STORE_URL` (`constants/about.ts`), 새 탭
-- `App Store 곧 출시` — 비활성 버튼. iOS 출시 후 링크로 교체
+- `App Store에서 받기` — `APP_STORE_URL` (`constants/about.ts`), 새 탭 (iOS 출시 2026-11-24)
 
 ## ⚠️ 예외 상황
 

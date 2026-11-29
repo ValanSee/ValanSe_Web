@@ -9,7 +9,7 @@
 | 경로 | `/my` |
 | 인증 필요 | ✓ |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-11-22 |
+| 최종 수정일 | 2026-11-29 |
 
 ## 🎯 화면 목적
 
@@ -23,8 +23,9 @@
 
 1. **프로필 섹션** (MyProfileSection: 프로필 + 연결된 계정 + 회원 정보 + **내 포인트 진입**)
 2. **활동 섹션** (MyActivitySection: 작성/투표/댓글 카운트 + 이동)
-3. **계정 관리 섹션** (AccountControlSection: 로그아웃 / 계정 삭제)
-4. **하단 네비게이션 바** — 루트 레이아웃에 고정 (README 공통: 탭 전환 슬라이드)
+3. **앱 평가하기** (앱 WebView 에서만, 마운트 후 표시)
+4. **계정 관리 섹션** (AccountControlSection: 로그아웃 / 계정 삭제)
+5. **하단 네비게이션 바** — 루트 레이아웃에 고정 (README 공통: 탭 전환 슬라이드)
 
 ## 🧩 섹션별 상세 명세
 
@@ -62,7 +63,13 @@
 | 내가 투표한 게임 | `/my/voted` |
 | 내 댓글 | `/my/comment` |
 
-### 3. 계정 관리
+### 3. 앱 평가하기
+
+- 앱 WebView 에서만 보인다 (`isAppWebView`, 서버 렌더와 맞추려고 마운트 후 판단)
+- 누르면 스토어 리뷰 화면으로 이동: iOS `itms-apps://…id6829772789?action=write-review`, Android `market://details?id=com.valanse` (`utils/storeReview.ts`), GA `store_review_open`
+- 별도로 투표 5회 누적 후 앱이 `__NATIVE_REVIEW__` 를 알리면 네이티브 인앱 리뷰 창을 요청한다 (90일 쿨다운, GA `store_review_prompt`). Apple 5.6.1 때문에 웹 자체 리뷰 팝업은 두지 않는다
+
+### 4. 계정 관리
 
 - 차단한 사용자 → `/my/blocks` (SCR-MY-BLOCKS-001)
 - 로그아웃 (TODO: 확인)
