@@ -5,7 +5,10 @@ import BalansePage, {
 } from '../../../components/pages/balanse/balansePage'
 import { getCategoryMeta } from '@/constants/category'
 import { getCategoryIntro } from '@/constants/categoryIntro'
-import { fetchVotesForServer } from '@/api/pages/valanse/listServer'
+import {
+  fetchTrendingVotesForServer,
+  fetchVotesForServer,
+} from '@/api/pages/valanse/listServer'
 import { balanseListKey, parseBalanseCursor } from '@/utils/balanseList'
 
 type Props = {
@@ -18,6 +21,8 @@ type Props = {
 
 // 첫 화면 SSR 개수. 크롤러가 따라갈 /poll 링크를 충분히 담기 위해 클라이언트 페이지 크기(5)보다 크게
 const SSR_PAGE_SIZE = 10
+// HOT 바 조회 기간(일). 홈과 같은 값
+const TRENDING_DAYS = 7
 
 export async function generateMetadata({
   searchParams,
@@ -65,19 +70,29 @@ async function Balanse({ searchParams }: Props) {
     (category === 'ALL' || !!getCategoryMeta(category)) &&
     (sort === 'latest' || sort === 'popular')
 
-  let initialData: BalanseInitialData | null = null
-  if (isKnown) {
-    const data = await fetchVotesForServer({
-      category,
-      sort: sort as 'latest' | 'popular',
-      size: SSR_PAGE_SIZE,
-      cursor,
-    })
-    if (data)
-      initialData = { key: balanseListKey(category, sort, cursor), ...data }
-  }
+  // HOT 바도 서버에서 함께 받아 첫 화면에 자리를 잡아 둔다 (클라이언트 조회 후 끼어들며 목록을 밀지 않게)
+  const [data, trending] = await Promise.all([
+    isKnown
+      ? fetchVotesForServer({
+          category,
+          sort: sort as 'latest' | 'popular',
+          size: SSR_PAGE_SIZE,
+          cursor,
+        })
+      : null,
+    fetchTrendingVotesForServer(TRENDING_DAYS),
+  ])
+  const initialData: BalanseInitialData | null = data
+    ? { key: balanseListKey(category, sort, cursor), ...data }
+    : null
 
-  return <BalansePage initialData={initialData} />
+  return (
+    <BalansePage
+      initialData={initialData}
+      // 실패하면 undefined → HOT 바가 클라이언트에서 다시 조회
+      initialTrending={trending ? trending.votes : undefined}
+    />
+  )
 }
 
 export default Balanse
