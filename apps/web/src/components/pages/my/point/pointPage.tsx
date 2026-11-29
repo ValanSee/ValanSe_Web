@@ -3,7 +3,10 @@
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Header from '@/components/_shared/header'
-import Loading from '@/components/_shared/loading'
+import {
+  myPageRootClass,
+  PointBodySkeleton,
+} from '@/components/_shared/skeleton/mySkeletons'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { fetchPointHistoryThunk } from '@/store/thunks/memberThunks'
@@ -11,8 +14,6 @@ import { entryHrefWithRedirect } from '@/utils/authRedirect'
 import PointHeaderSection from './pointHeaderSection'
 import PointPolicyNotice from './pointPolicyNotice'
 import PointHistoryList from './pointHistoryList'
-import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 
 const PointPage = () => {
   const router = useRouter()
@@ -30,19 +31,29 @@ const PointPage = () => {
     })()
   }, [dispatch, pathname, router])
 
-  if (!pointHistory) return <Loading />
+  const header = (
+    <Header
+      title="내 포인트"
+      showBackButton
+      onBackClick={() => router.push('/my')}
+    />
+  )
+
+  // loading.tsx 와 같은 헤더 + 본문 스켈레톤을 이어 보여준다 (로고 로더 없이)
+  if (!pointHistory) {
+    return (
+      <div className={myPageRootClass()}>
+        {header}
+        <PointBodySkeleton />
+      </div>
+    )
+  }
 
   const currentPoint = pointHistory[0]?.remainingPoint ?? 0
 
   return (
-    <div
-      className={cn('flex min-h-screen flex-col bg-card', DESKTOP_PAGE_COLUMN)}
-    >
-      <Header
-        title="내 포인트"
-        showBackButton
-        onBackClick={() => router.push('/my')}
-      />
+    <div className={myPageRootClass()}>
+      {header}
       <PointHeaderSection point={currentPoint} />
       <PointPolicyNotice />
       <div className="h-2 bg-brand-gray-50" />
