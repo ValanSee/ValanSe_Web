@@ -15,6 +15,7 @@ import { getAccessToken } from '@/utils/tokenUtils'
 function requiresStrictAuth(pathname: string): boolean {
   if (pathname === '/create' || pathname.startsWith('/create/')) return true
   if (pathname === '/my' || pathname.startsWith('/my/')) return true
+  if (pathname === '/attendance') return true
   if (
     pathname === '/account-deletion' ||
     pathname.startsWith('/account-deletion/')
