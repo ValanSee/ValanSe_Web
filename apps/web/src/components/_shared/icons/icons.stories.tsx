@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import AlarmClockIcon from './alarmClockIcon'
+import CalendarIcon from './calendarIcon'
+import FlameIcon from './flameIcon'
 import PointCoinIcon from './pointCoinIcon'
+import StampIcon from './stampIcon'
 
 const meta = {
   title: 'Shared/Icons',
@@ -17,6 +20,12 @@ export const OnYellow: Story = {
       <AlarmClockIcon size={40} />
       <PointCoinIcon size={14} />
       <PointCoinIcon size={40} />
+      <FlameIcon size={14} />
+      <FlameIcon size={40} />
+      <StampIcon size={14} />
+      <StampIcon size={40} />
+      <CalendarIcon size={14} />
+      <CalendarIcon size={40} />
     </div>
   ),
 }
@@ -29,6 +38,12 @@ export const OnViolet: Story = {
       <AlarmClockIcon size={40} />
       <PointCoinIcon size={14} />
       <PointCoinIcon size={40} />
+      <FlameIcon size={14} />
+      <FlameIcon size={40} />
+      <StampIcon size={14} />
+      <StampIcon size={40} />
+      <CalendarIcon size={14} />
+      <CalendarIcon size={40} />
     </div>
   ),
 }
@@ -41,6 +56,12 @@ export const OnWhite: Story = {
       <AlarmClockIcon size={40} />
       <PointCoinIcon size={14} />
       <PointCoinIcon size={40} />
+      <FlameIcon size={14} />
+      <FlameIcon size={40} />
+      <StampIcon size={14} />
+      <StampIcon size={40} />
+      <CalendarIcon size={14} />
+      <CalendarIcon size={40} />
     </div>
   ),
 }
