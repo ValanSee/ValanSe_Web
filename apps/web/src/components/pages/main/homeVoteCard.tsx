@@ -30,7 +30,7 @@ export default function HomeVoteCard({ data }: Props) {
 
   return (
     <>
-      <article className="bg-hero-trending relative overflow-hidden rounded-2xl p-5 shadow-[0_0_4px_rgba(0,0,0,0.08)] duration-500 animate-in fade-in slide-in-from-bottom-2">
+      <article className="bg-hero-trending relative overflow-hidden rounded-2xl p-5 shadow-[0_0_4px_rgba(0,0,0,0.08)]">
         <Link href={detailHref} className="flex flex-col items-center gap-3">
           <span className="typo-label-03 rounded-full bg-brand-yellow-300 px-3 py-1 text-brand-black">
             {data.totalParticipants.toLocaleString()}명 투표 중
