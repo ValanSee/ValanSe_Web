@@ -123,3 +123,46 @@ export const VotedThenCancelled: Story = {
 export const AlmostMidnight: Story = {
   render: (args) => <CardFrame {...args} endsInMs={5000} />,
 }
+
+const OPTION_A_MY = {
+  firstOptionId: OPTION_A,
+  currentOptionId: OPTION_A,
+  participationPoint: 3,
+}
+
+// 연속 5일째 — 다음 보상(7일)까지 2일
+export const Streak5: Story = {
+  args: {
+    data: { ...base, my: OPTION_A_MY },
+    streak: {
+      current: 5,
+      participatedToday: true,
+      next: { day: 7, point: 10, titleName: '꾸준한 밸런서' },
+      rewarded: [],
+    },
+  },
+}
+
+// 방금 7일 달성 — 달성 칩(+칭호)
+export const StreakReached7: Story = {
+  args: {
+    initialState: {
+      selectedOptionId: OPTION_A,
+      rewardState: 'justRewarded',
+      tally: { aCount: 52, bCount: 48 },
+      streak: {
+        current: 7,
+        participatedToday: true,
+        next: { day: 30, point: 50, titleName: '밸런스 마스터' },
+        rewarded: [{ kind: 'DAILY_VOTE_7', point: 10, titleName: '꾸준한 밸런서' }],
+      },
+    },
+  },
+}
+
+// 연속 0일 / 비로그인 myStreak 없음 — 줄 숨김
+export const NoStreak: Story = {
+  args: {
+    streak: { current: 0, participatedToday: false, next: null, rewarded: [] },
+  },
+}

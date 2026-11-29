@@ -6,15 +6,18 @@ import { isAxiosError } from 'axios'
 import { useVoteAction } from '@/hooks/utils/useVoteAction'
 import { useCountdown } from '@/hooks/utils/useCountdown'
 import AlarmClockIcon from '@/components/_shared/icons/alarmClockIcon'
+import FlameIcon from '@/components/_shared/icons/flameIcon'
 import PointCoinIcon from '@/components/_shared/icons/pointCoinIcon'
 import { cn } from '@/lib/utils'
-import type { DailyVoteToday } from '@/types/dailyVote'
+import type { DailyVoteStreak, DailyVoteToday } from '@/types/dailyVote'
 import HeroOptionButton from './heroOptionButton'
 import {
   afterVoteMessage,
   beforeVoteMessage,
   percent,
   rewardChip,
+  streakAchievementChip,
+  streakLine,
   type TodayRewardState,
 } from './todayBalanceCopy'
 
@@ -25,10 +28,13 @@ export interface TodayBalanceCardSeed {
   selectedOptionId?: number | null
   rewardState?: LoggedInRewardState
   tally?: { aCount: number; bCount: number }
+  streak?: DailyVoteStreak | null
 }
 
 interface Props {
   data: DailyVoteToday
+  /** 내 연속 참여 현황 (비로그인·없음이면 줄을 숨긴다). 투표 응답이 오면 그 값으로 갱신 */
+  streak?: DailyVoteStreak | null
   isLoggedIn: boolean
   /** 자정(endsAt)이 지나면 한 번 호출 — 오늘 게임 다시 조회 */
   onExpire?: () => void
@@ -50,6 +56,7 @@ interface Props {
  */
 export default function TodayBalanceCard({
   data,
+  streak: initialStreak,
   isLoggedIn,
   onExpire,
   onStale,
@@ -73,6 +80,12 @@ export default function TodayBalanceCard({
     initialState?.rewardState ?? (data.my ? 'participated' : 'notParticipated'),
   )
 
+  const [streak, setStreak] = useState<DailyVoteStreak | null>(
+    initialState?.streak !== undefined
+      ? initialState.streak
+      : (initialStreak ?? data.myStreak ?? null),
+  )
+
   const { submit, isVoting } = useVoteAction({
     voteId: data.voteId,
     // 비로그인 투표는 로그인 후 홈으로 돌아와 이 카드가 제출한다 (상세는 예전 투표자면 pending 을 버리고 오늘 참여도 못 보여 줌)
@@ -83,6 +96,7 @@ export default function TodayBalanceCard({
       const daily = res.daily
       if (!daily) return
       if (daily.todayTally) setTally(daily.todayTally)
+      if (daily.streak) setStreak(daily.streak)
       // 포인트를 실제로 받았을 때만 "받았어요". alreadyRewarded 는 "오늘 이미 참여"
       if (daily.reward?.point > 0) setRewardState('justRewarded')
       else if (daily.reward?.alreadyRewarded) {
@@ -220,6 +234,13 @@ export default function TodayBalanceCard({
     <span className={chipClass}>{chipContent}</span>
   )
 
+  const streakText = isLoggedIn && streak ? streakLine(streak) : null
+  const achievements = isLoggedIn && streak
+    ? streak.rewarded
+        .map((r) => streakAchievementChip(streak.current, r))
+        .filter((t): t is string => t !== null)
+    : []
+
   return (
     <article className="bg-hero-trending relative overflow-hidden rounded-2xl p-4 shadow-[0_0_4px_rgba(0,0,0,0.08)] duration-500 animate-in fade-in slide-in-from-bottom-2">
       {topRow}
@@ -230,6 +251,25 @@ export default function TodayBalanceCard({
         {message}
       </p>
       <div className="flex justify-center">{chip}</div>
+      {achievements.length > 0 && (
+        <div className="mt-2 flex flex-col items-center gap-1">
+          {achievements.map((text) => (
+            <span
+              key={text}
+              className="typo-label-01 inline-flex items-center gap-1 rounded-full bg-brand-yellow-300 py-1 pl-2 pr-3 text-brand-black"
+            >
+              <PointCoinIcon size={14} />
+              {text}
+            </span>
+          ))}
+        </div>
+      )}
+      {streakText && (
+        <p className="typo-body-c-03 mt-2 flex items-center justify-center gap-1 text-primary-foreground/80">
+          <FlameIcon size={14} />
+          {streakText}
+        </p>
+      )}
     </article>
   )
 }

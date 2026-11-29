@@ -334,6 +334,7 @@ const MainPage = ({
               <TodayBalanceCard
                 key={`${visibleDaily.voteId}:${dailyVersion}`}
                 data={visibleDaily}
+                streak={visibleDaily.myStreak}
                 isLoggedIn={isLoggedIn}
                 onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
                 onStale={() => void handleDailyStale(visibleDaily.voteId)}
