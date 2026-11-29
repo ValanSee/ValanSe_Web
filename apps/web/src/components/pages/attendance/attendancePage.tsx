@@ -99,13 +99,16 @@ export default function AttendancePage() {
     if (next.attendedToday) markAttendedToday(attendanceToday(next))
   }, [])
 
-  const load = useCallback(async () => {
+  /** 현황 조회. 성공 여부를 돌려준다 */
+  const load = useCallback(async (): Promise<boolean> => {
     setLoadFailed(false)
     try {
       applyStatus(await fetchAttendanceMe())
+      return true
     } catch (e) {
       console.error('출석 현황 조회 실패', e)
       setLoadFailed(true)
+      return false
     }
   }, [applyStatus])
 
@@ -129,7 +132,12 @@ export default function AttendancePage() {
     } catch (e) {
       if (isAxiosError(e) && e.response?.status === 409) {
         // 동시 중복 요청 — 다른 요청이 처리 중이니 현황만 다시 조회
-        await load()
+        // 화면은 이미 그려져 있어 에러 화면 대신 토스트로 알린다
+        if (!(await load())) {
+          toast.error(
+            '출석 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요',
+          )
+        }
       } else {
         console.error('출석 실패', e)
         toast.error('출석하지 못했어요. 잠시 후 다시 시도해 주세요')

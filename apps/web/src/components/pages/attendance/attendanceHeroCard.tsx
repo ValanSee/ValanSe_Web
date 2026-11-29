@@ -7,6 +7,7 @@ import {
   bonusLine,
   REWARD_GUIDE,
   rewardLine,
+  baseAttendancePoint,
   streakHeadline,
   streakProgress,
 } from './attendanceCopy'
@@ -29,7 +30,7 @@ export default function AttendanceHeroCard({
 }: Props) {
   const { attendedToday, currentStreak, nextBonus, reward } = status
   const progress = streakProgress(status)
-  const totalLine = reward ? rewardLine(reward.point) : null
+  const totalLine = reward ? rewardLine(baseAttendancePoint(reward)) : null
   const bonusLines = (reward?.bonuses ?? [])
     .map((b) => bonusLine(b, currentStreak))
     .filter((line): line is string => line !== null)
