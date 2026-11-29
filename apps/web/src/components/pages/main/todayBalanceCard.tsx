@@ -33,7 +33,7 @@ export interface TodayBalanceCardSeed {
 
 interface Props {
   data: DailyVoteToday
-  /** 내 연속 참여 현황 (비로그인·없음이면 줄을 숨긴다). 투표 응답이 오면 그 값으로 갱신 */
+  /** 내 연속 참여 현황 (비로그인·없음이면 줄을 숨긴다). 매 렌더 props 에서 읽으므로 마운트 뒤 재조회로 늦게 와도 반영된다. 투표 응답의 streak 이 오면 그 값이 우선 */
   streak?: DailyVoteStreak | null
   isLoggedIn: boolean
   /** 자정(endsAt)이 지나면 한 번 호출 — 오늘 게임 다시 조회 */
@@ -80,10 +80,9 @@ export default function TodayBalanceCard({
     initialState?.rewardState ?? (data.my ? 'participated' : 'notParticipated'),
   )
 
-  const [streak, setStreak] = useState<DailyVoteStreak | null>(
-    initialState?.streak !== undefined
-      ? initialState.streak
-      : (initialStreak ?? data.myStreak ?? null),
+  // 투표 응답으로 받은 streak 만 state 로 들고, 나머지는 props 에서 파생 (재조회 후 리마운트 없이 반영)
+  const [streakFromVote, setStreakFromVote] = useState<DailyVoteStreak | null>(
+    initialState?.streak ?? null,
   )
 
   const { submit, isVoting } = useVoteAction({
@@ -96,7 +95,7 @@ export default function TodayBalanceCard({
       const daily = res.daily
       if (!daily) return
       if (daily.todayTally) setTally(daily.todayTally)
-      if (daily.streak) setStreak(daily.streak)
+      if (daily.streak) setStreakFromVote(daily.streak)
       // 포인트를 실제로 받았을 때만 "받았어요". alreadyRewarded 는 "오늘 이미 참여"
       if (daily.reward?.point > 0) setRewardState('justRewarded')
       else if (daily.reward?.alreadyRewarded) {
@@ -234,10 +233,12 @@ export default function TodayBalanceCard({
     <span className={chipClass}>{chipContent}</span>
   )
 
+  const streak = streakFromVote ?? initialStreak ?? data.myStreak ?? null
   const streakText = isLoggedIn && streak ? streakLine(streak) : null
-  const achievements = isLoggedIn && streak
-    ? streak.rewarded
-        .map((r) => streakAchievementChip(streak.current, r))
+  // 달성 칩은 투표 응답에서 받은 rewarded 만 (GET 은 항상 빈 배열)
+  const achievements = isLoggedIn && streakFromVote
+    ? streakFromVote.rewarded
+        .map((r) => streakAchievementChip(streakFromVote.current, r))
         .filter((t): t is string => t !== null)
     : []
 
