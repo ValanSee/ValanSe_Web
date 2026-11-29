@@ -4,8 +4,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from '@/components/ui/icon'
-import BottomNavBar from '@/components/_shared/nav/bottomNavBar'
-import Loading from '@/components/_shared/loading'
+import { tabPageSkeletonFor } from '@/components/_shared/skeleton/tabPageSkeletons'
 import Header from '@/components/_shared/header'
 import Avatar from '@/components/_shared/avatar'
 import { IconButton } from '@/components/ui/iconButton'
@@ -60,7 +59,8 @@ function MyPage() {
     if (!titles) void dispatch(fetchTitlesThunk()).catch(() => {})
   }, [dispatch, titles])
 
-  if (!mypageData) return <Loading />
+  // 모바일은 loading.tsx 와 같은 마이 스켈레톤을 이어 보여주고, PC 는 기존 로고 로더
+  if (!mypageData) return tabPageSkeletonFor('/my')
 
   const point = pointHistory?.[0]?.remainingPoint ?? null
   const equippedTitle =
@@ -165,6 +165,13 @@ function MyPage() {
         <h2 className="typo-title-03 pb-2 text-brand-gray-200">계정 관리</h2>
         <button
           type="button"
+          onClick={() => router.push('/my/blocks')}
+          className="typo-label-01 py-3 text-left text-foreground"
+        >
+          차단한 사용자
+        </button>
+        <button
+          type="button"
           onClick={handleLogout}
           className="typo-label-01 py-3 text-left text-foreground"
         >
@@ -178,8 +185,6 @@ function MyPage() {
           탈퇴하기
         </button>
       </section>
-
-      <BottomNavBar />
     </div>
   )
 }

@@ -35,7 +35,8 @@ export async function serverGetJson<T>(
       next: { revalidate },
       signal: AbortSignal.timeout(timeoutMs),
     })
-    if (res.status === 404) return { status: 'not-found' }
+    // 404 와 204(오늘 게임 없음 등 본문 없음)는 모두 '없음' 으로 취급
+    if (res.status === 404 || res.status === 204) return { status: 'not-found' }
     if (!res.ok) {
       console.error(`[server fetch] GET ${path} ${res.status}`)
       return { status: 'error' }
