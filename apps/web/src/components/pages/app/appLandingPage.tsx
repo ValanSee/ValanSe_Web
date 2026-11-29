@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import Header from '@/components/_shared/header'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { PLAY_STORE_URL } from '@/constants/about'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/constants/about'
 import PhoneFrame from './phoneFrame'
 
 const FEATURES = [
@@ -42,16 +42,24 @@ function StoreButtons({ className }: { className?: string }) {
       >
         Google Play에서 받기
       </a>
-      <Button size="xl" disabled>
-        App Store 곧 출시
-      </Button>
+      <a
+        href={APP_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          buttonVariants({ size: 'xl' }),
+          'bg-brand-black hover:bg-brand-black/80',
+        )}
+      >
+        App Store에서 받기
+      </a>
     </div>
   )
 }
 
 /**
  * 앱 소개 · 다운로드 랜딩 페이지 (/app).
- * 스토어 등록정보의 웹사이트 · 공유용 링크. iOS 앱은 출시 전이라 버튼만 비활성으로 둔다.
+ * 스토어 등록정보의 웹사이트 · 공유용 링크. Google Play · App Store 버튼은 새 탭으로 연다.
  */
 export default function AppLandingPage() {
   return (
