@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useVoteAction } from '@/hooks/utils/useVoteAction'
-import { cn } from '@/lib/utils'
+import HeroOptionButton from './heroOptionButton'
 import type { TrendingVoteItem } from '@/api/pages/valanse/trendingVoteApi'
 
 interface Props {
@@ -66,35 +66,5 @@ export default function HomeVoteCard({ data }: Props) {
         </div>
       </article>
     </>
-  )
-}
-
-function HeroOptionButton({
-  label,
-  selected,
-  disabled,
-  onClick,
-}: {
-  label: string
-  selected: boolean
-  disabled?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={selected}
-      className={cn(
-        'typo-label-02 flex min-h-12 items-center justify-center rounded-xl px-4 py-3 text-center transition-[colors,transform] active:scale-[0.98] disabled:active:scale-100',
-        selected
-          ? 'bg-card text-primary'
-          : 'bg-card/90 text-primary hover:bg-card',
-        disabled && 'cursor-not-allowed opacity-70',
-      )}
-    >
-      {label}
-    </button>
   )
 }
