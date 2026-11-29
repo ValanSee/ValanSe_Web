@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { fn } from 'storybook/test'
 import type { DailyVoteToday } from '@/types/dailyVote'
@@ -165,4 +165,28 @@ export const NoStreak: Story = {
   args: {
     streak: { current: 0, participatedToday: false, next: null, rewarded: [] },
   },
+}
+
+/** 마운트 뒤 재조회로 streak prop 이 늦게 도착하는 경우 (SSR 비로그인 → 로그인 재조회) */
+function LateStreakFrame(props: CardProps & { endsInMs: number }) {
+  const [streak, setStreak] = useState<CardProps['streak']>(null)
+  useEffect(() => {
+    const t = setTimeout(
+      () =>
+        setStreak({
+          current: 4,
+          participatedToday: false,
+          next: { day: 7, point: 10, titleName: '꾸준한 밸런서' },
+          rewarded: [],
+        }),
+      1500,
+    )
+    return () => clearTimeout(t)
+  }, [])
+  return <CardFrame {...props} streak={streak} />
+}
+
+// 처음엔 줄이 없다가 1.5초 뒤 `4일 연속 · 다음 보상까지 3일` 이 나타난다
+export const StreakArrivesAfterMount: Story = {
+  render: (args) => <LateStreakFrame {...args} endsInMs={THREE_HOURS} />,
 }
