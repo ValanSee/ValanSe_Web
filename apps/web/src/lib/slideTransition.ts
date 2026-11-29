@@ -7,6 +7,9 @@ export function getSlideDirection(prev: number, next: number): SlideDirection {
 }
 
 /**
+ * 목록 교체(밸런스 카테고리 · 마이 탭 등) 진입 클래스.
+ * 페이지 전환(routeTransition)은 헤더를 빼고 걸어야 해서 이 클래스 대신 globals.css 의 [data-route-enter] 규칙을 쓴다.
+ *
  * Tailwind JIT 가 읽도록 클래스는 완성된 리터럴로 둔다.
  *
  * transform 이 걸린 동안 래퍼가 `position: fixed` 자손(투표 상세 하단 댓글 바 등)의
