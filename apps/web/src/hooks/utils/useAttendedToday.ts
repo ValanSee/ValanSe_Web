@@ -32,13 +32,27 @@ function fetchAttendedOnce(today: string): Promise<boolean> {
  */
 export function useAttendedToday(isLoggedIn: boolean): boolean | null {
   const [attended, setAttended] = useState<boolean | null>(null)
+  // 앱을 켜 둔 채 KST 자정을 넘기면 날짜가 바뀐다 — 돌아왔을 때(visible·focus) 갱신
+  const [today, setToday] = useState(() => kstTodayString())
+
+  useEffect(() => {
+    const syncToday = () => {
+      if (document.visibilityState === 'hidden') return
+      setToday(kstTodayString())
+    }
+    document.addEventListener('visibilitychange', syncToday)
+    window.addEventListener('focus', syncToday)
+    return () => {
+      document.removeEventListener('visibilitychange', syncToday)
+      window.removeEventListener('focus', syncToday)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isLoggedIn) {
       setAttended(null)
       return
     }
-    const today = kstTodayString()
     const onAttended = (e: Event) => {
       if ((e as CustomEvent<string>).detail === today) setAttended(true)
     }
@@ -54,6 +68,7 @@ export function useAttendedToday(isLoggedIn: boolean): boolean | null {
     if (cached) {
       setAttended(true)
     } else {
+      setAttended(null)
       fetchAttendedOnce(today)
         .then((value) => {
           if (!cancelled) setAttended(value)
@@ -67,7 +82,7 @@ export function useAttendedToday(isLoggedIn: boolean): boolean | null {
       cancelled = true
       window.removeEventListener(ATTENDED_EVENT, onAttended)
     }
-  }, [isLoggedIn])
+  }, [isLoggedIn, today])
 
   return attended
 }
