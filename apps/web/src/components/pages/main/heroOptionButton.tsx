@@ -46,6 +46,8 @@ export default function HeroOptionButton({
           (accent ? 'cursor-not-allowed' : 'cursor-not-allowed opacity-70'),
       )}
     >
+      {/* 오늘의 밸런스는 비율 칸과 같은 폭의 빈 칸을 왼쪽에도 둬 문구가 가운데에 오게 한다 */}
+      {accent && <span aria-hidden className="w-[4.5ch] shrink-0" />}
       {label}
       {/* 오늘의 밸런스는 투표 전에도 비율 자리를 같은 폭으로 비워 둔다 → 투표 후 % 가 붙어도 줄바꿈·높이 변화 없음 */}
       {accent ? (
