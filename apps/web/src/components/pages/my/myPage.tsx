@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from '@/components/ui/icon'
-import { tabPageSkeletonFor } from '@/components/_shared/skeleton/tabPageSkeletons'
+import {
+  mySkeletonFor,
+  TextSkeleton,
+} from '@/components/_shared/skeleton/mySkeletons'
 import Header from '@/components/_shared/header'
 import Avatar from '@/components/_shared/avatar'
-import { IconButton } from '@/components/ui/iconButton'
+import { iconButtonVariants } from '@/components/ui/iconButton'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import {
@@ -43,6 +46,9 @@ function MyPage() {
   const mypageData = useAppSelector((s) => s.member.mypageData)
   const pointHistory = useAppSelector((s) => s.member.pointHistory)
   const titles = useAppSelector((s) => s.member.titles)
+  // 조회 실패 시에만 '-P' · '미장착' 대체 문구. 그 전에는 같은 크기의 스켈레톤
+  const [pointFailed, setPointFailed] = useState(false)
+  const [titlesFailed, setTitlesFailed] = useState(false)
 
   useEffect(() => {
     if (!mypageData) {
@@ -57,20 +63,36 @@ function MyPage() {
   }, [dispatch, mypageData, pathname, router])
 
   useEffect(() => {
-    if (!pointHistory) void dispatch(fetchPointHistoryThunk()).catch(() => {})
+    if (!pointHistory)
+      void dispatch(fetchPointHistoryThunk()).catch(() => setPointFailed(true))
   }, [dispatch, pointHistory])
 
   useEffect(() => {
-    if (!titles) void dispatch(fetchTitlesThunk()).catch(() => {})
+    if (!titles)
+      void dispatch(fetchTitlesThunk()).catch(() => setTitlesFailed(true))
   }, [dispatch, titles])
 
-  // 모바일은 loading.tsx 와 같은 마이 스켈레톤을 이어 보여주고, PC 는 기존 로고 로더
-  if (!mypageData) return tabPageSkeletonFor('/my')
+  // loading.tsx 와 같은 마이 스켈레톤을 이어 보여준다 (모바일 · PC 공통)
+  if (!mypageData) return mySkeletonFor('/my')
 
   const point = pointHistory?.[0]?.remainingPoint ?? null
   const equippedTitle =
     titles &&
     [...titles.defaultTitles, ...titles.ownedTitles].find((t) => t.equipped)
+
+  // typo-title-01 한 줄(28px) 자리. 값이 오기 전 잘못된 대체 문구가 먼저 보이지 않게
+  const valueSkeleton = <TextSkeleton className="h-7 w-16" />
+  const pointValue =
+    point !== null
+      ? `${point.toLocaleString()}P`
+      : pointHistory || pointFailed
+        ? '-P'
+        : valueSkeleton
+  const titleValue = equippedTitle
+    ? equippedTitle.title
+    : titles || titlesFailed
+      ? '미장착'
+      : valueSkeleton
 
   const handleLogout = async () => {
     await dispatch(logoutThunk())
@@ -98,11 +120,13 @@ function MyPage() {
             {mypageData.mbti}
           </p>
         </div>
-        <IconButton
-          icon="weui:setting-filled"
-          label="프로필 설정"
-          onClick={() => router.push('/my/edit')}
-        />
+        <Link
+          href="/my/edit"
+          aria-label="프로필 설정"
+          className={iconButtonVariants()}
+        >
+          <Icon icon="weui:setting-filled" width={24} aria-hidden />
+        </Link>
       </section>
 
       {/* 활동 요약 (Figma 3열 stats 카드) */}
@@ -116,26 +140,20 @@ function MyPage() {
 
       {/* 포인트 & 칭호 요약 */}
       <section className="grid grid-cols-2 gap-3 px-5 pb-4">
-        <button
-          type="button"
-          onClick={() => router.push('/my/point')}
+        <Link
+          href="/my/point"
           className="flex flex-col items-start gap-1 rounded-2xl bg-card p-4 text-left shadow-[0_0_4px_rgba(0,0,0,0.06)]"
         >
           <span className="typo-body-c-01 text-brand-gray-100">내 포인트</span>
-          <span className="typo-title-01 text-primary">
-            {point !== null ? `${point.toLocaleString()}P` : '-P'}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => router.push('/my/titles')}
+          <span className="typo-title-01 text-primary">{pointValue}</span>
+        </Link>
+        <Link
+          href="/my/titles"
           className="flex flex-col items-start gap-1 rounded-2xl bg-card p-4 text-left shadow-[0_0_4px_rgba(0,0,0,0.06)]"
         >
           <span className="typo-body-c-01 text-brand-gray-100">내 칭호</span>
-          <span className="typo-title-01 text-foreground">
-            {equippedTitle ? equippedTitle.title : '미장착'}
-          </span>
-        </button>
+          <span className="typo-title-01 text-foreground">{titleValue}</span>
+        </Link>
       </section>
 
       {/* 내 활동 */}
@@ -146,10 +164,9 @@ function MyPage() {
           { href: '/my/voted', label: '내가 투표한 밸런스 게임' },
           { href: '/my/comment', label: '내가 작성한 댓글' },
         ].map((item) => (
-          <button
+          <Link
             key={item.href}
-            type="button"
-            onClick={() => router.push(item.href)}
+            href={item.href}
             className="typo-label-01 flex items-center justify-between py-3 text-foreground"
           >
             {item.label}
@@ -159,7 +176,7 @@ function MyPage() {
               width={20}
               aria-hidden
             />
-          </button>
+          </Link>
         ))}
       </section>
 
@@ -190,13 +207,12 @@ function MyPage() {
       {/* 계정 관리 */}
       <section className="flex flex-col gap-1 bg-card px-5 py-4">
         <h2 className="typo-title-03 pb-2 text-brand-gray-200">계정 관리</h2>
-        <button
-          type="button"
-          onClick={() => router.push('/my/blocks')}
+        <Link
+          href="/my/blocks"
           className="typo-label-01 py-3 text-left text-foreground"
         >
           차단한 사용자
-        </button>
+        </Link>
         <button
           type="button"
           onClick={handleLogout}
@@ -204,13 +220,12 @@ function MyPage() {
         >
           로그아웃
         </button>
-        <button
-          type="button"
-          onClick={() => router.push('/account-deletion')}
+        <Link
+          href="/account-deletion"
           className="typo-label-01 py-3 text-left text-brand-gray-100"
         >
           탈퇴하기
-        </button>
+        </Link>
       </section>
     </div>
   )

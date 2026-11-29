@@ -9,8 +9,10 @@ import {
   fetchBlockedMembers,
   unblockMember,
 } from '@/api/member/block'
-import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
+import {
+  BlocksListSkeleton,
+  myPageRootClass,
+} from '@/components/_shared/skeleton/mySkeletons'
 
 /** 마이 > 차단한 사용자. 차단 해제하면 그 사용자의 글이 다시 목록에 보인다 */
 const BlocksPage = () => {
@@ -45,16 +47,16 @@ const BlocksPage = () => {
   }
 
   return (
-    <div
-      className={cn('flex min-h-screen flex-col bg-card', DESKTOP_PAGE_COLUMN)}
-    >
+    <div className={myPageRootClass()}>
       <Header title="차단한 사용자" showBackButton />
 
       <p className="typo-body-c-02 px-5 pb-2 pt-4 text-brand-gray-200">
         차단한 사용자의 밸런스 게임과 댓글은 보이지 않아요
       </p>
 
-      {blocks === null ? null : blocks.length === 0 ? (
+      {blocks === null ? (
+        <BlocksListSkeleton />
+      ) : blocks.length === 0 ? (
         <p className="typo-body-b-01 px-5 py-16 text-center text-brand-gray-100">
           차단한 사용자가 없어요
         </p>
