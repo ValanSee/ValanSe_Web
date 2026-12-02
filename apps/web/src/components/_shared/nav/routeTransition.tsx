@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
-import { getSlideDirection, slideInClass } from '@/lib/slideTransition'
+import { getSlideDirection } from '@/lib/slideTransition'
 import { getTabIndex } from './navItems'
 
 // 직전 경로. 모듈 변수라 클라이언트 네비게이션 사이에 유지된다.
@@ -16,10 +15,15 @@ function SlideIn({
   pathname: string
   children: React.ReactNode
 }) {
-  // 마운트 시 한 번만 방향 결정 (StrictMode 이중 렌더에도 유지)
-  const [dir] = useState(() =>
-    getSlideDirection(getTabIndex(lastPathname ?? ''), getTabIndex(pathname)),
-  )
+  // 마운트 시 한 번만 결정 (StrictMode 이중 렌더에도 유지).
+  // 첫 로드(직전 경로 없음)는 SSR 화면을 그대로 보여 주고 전환 없음 — 서버도 lastPathname 이 null 이라 hydration 일치
+  const [enter] = useState<'right' | 'left' | 'fade' | undefined>(() => {
+    if (lastPathname === null) return undefined
+    return (
+      getSlideDirection(getTabIndex(lastPathname), getTabIndex(pathname)) ??
+      'fade'
+    )
+  })
 
   useEffect(() => {
     lastPathname = pathname
@@ -30,7 +34,8 @@ function SlideIn({
     // 모바일 브라우저가 레이아웃 폭을 넓혔다 줄이며 고정 하단 탭바를 다시 배치(깜빡임)하지 않게 한다.
     // 움직이는 래퍼 자체에 걸면 래퍼 박스가 같이 밀려 효과가 없다. hidden 이 아니라 clip 이라 sticky 헤더는 그대로 동작
     <div className="overflow-x-clip">
-      <div className={cn('page-safe-bottom', slideInClass(dir))}>
+      {/* 전환 애니메이션은 globals.css 의 [data-route-enter] 규칙이 헤더를 뺀 페이지 내용에만 건다 */}
+      <div className="page-safe-bottom" data-route-enter={enter}>
         {children}
       </div>
     </div>
