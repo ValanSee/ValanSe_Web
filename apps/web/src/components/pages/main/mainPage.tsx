@@ -30,6 +30,7 @@ import AttendanceEntryLink from '@/components/_shared/attendanceEntryLink'
 import HomeVoteCard from './homeVoteCard'
 import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
+import AttendanceSheet from './attendanceSheet'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { fetchProfileThunk } from '@/store/thunks/memberThunks'
@@ -345,6 +346,9 @@ const MainPage = ({
           isLoggedIn ? <AttendanceEntryLink attended={attendedToday} /> : null
         }
       />
+
+      {/* 로그인 + 오늘 미출석이면 마운트 후 0.8초 뒤 출석 시트 (하루 1회) */}
+      <AttendanceSheet isLoggedIn={isLoggedIn} attendedToday={attendedToday} />
 
       {/* 모바일은 로고 헤더뿐이라 화면에 숨기고, PC 에선 소개 문구로 노출 */}
       <div className="sr-only lg:not-sr-only lg:flex lg:flex-col lg:gap-ds-1">
