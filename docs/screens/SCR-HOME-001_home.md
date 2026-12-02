@@ -40,7 +40,7 @@
    - 내용: `지금 연속 출석 N일째`(0일이면 `오늘부터 연속 출석을 시작해요`), 오늘 출석이 보너스 날이면 `오늘 출석하면 7일 보너스 +5P!`, `출석하기 +1P` 버튼, `오늘은 그만 보기`
    - 출석하기 → `POST /attendance`. 성공 시 `markAttendedToday`(헤더 점 꺼짐) + `오늘 출석 완료` + `+NP 출석 완료`·보너스 칩(기본 포인트 = `reward.point − Σbonuses.point`, 0P 숨김) 표시 후 1.5초 뒤 자동 닫힘. 409 는 현황 재조회 후 출석 완료로 표시, 그 외 오류는 토스트 후 시트 유지
    - X·바깥 탭·그만 보기 → 오늘 KST 날짜를 `attendanceSheetDismissed` 에 저장해 그날 다시 안 띄움. `prefers-reduced-motion` 이면 애니메이션 없음
-1-1. **MBTI 오늘의 운세 카드**(2026-12-02, `fortuneCard.tsx`) — 오늘의 밸런스(또는 뜨고 있는 밸런스 히어로) 바로 아래, 작은 `뜨고 있는 밸런스` 카드 위. 마운트 후에만 그린다(SSR·첫 렌더는 같은 높이의 빈 자리). MBTI 는 redux `member.profile.mbti`(`fetchProfileThunk`)에서 읽는다.
+0-2. **MBTI 오늘의 운세 카드**(2026-12-02, `fortuneCard.tsx`) — 오늘의 밸런스(또는 뜨고 있는 밸런스 히어로) 바로 아래, 작은 `뜨고 있는 밸런스` 카드 위. 마운트 후에만 그린다(SSR·첫 렌더는 같은 높이의 빈 자리). MBTI 는 redux `member.profile.mbti`(`fetchProfileThunk`)에서 읽는다.
    - 로그인 + MBTI 16유형: 접힌 `{MBTI} 오늘의 운세 보기 ›` → 누르면 오늘의 운세 한 줄 펼침. 펼친 상태는 `localStorage['fortuneOpened']` = 오늘 KST 날짜로 그날 유지
    - 운세 문구: `constants/fortunes.ts`(MBTI당 30개, 해요체). `FNV-1a(mbti:날짜) % 30`, 같은 MBTI·같은 날이면 같은 문구 (`fortuneCopy.ts`)
    - `오늘의 행운 선택: {선택지} ›` — 오늘의 밸런스가 있을 때만. `FNV-1a(mbti:날짜:luck) % 2` 로 A/B 중 하나의 `content`. 누르면 오늘의 밸런스 카드(`id="today-balance"`)로 부드럽게 스크롤
