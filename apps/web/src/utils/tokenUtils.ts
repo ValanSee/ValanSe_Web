@@ -57,4 +57,10 @@ export const clearTokens = () => {
   } catch {
     // 저장소를 못 다루면 무시
   }
+  // 출석 시트 "오늘은 그만 보기"도 계정 단위 의도라 같이 지운다 (운세 펼침은 기기 단위라 둔다)
+  try {
+    localStorage.removeItem('attendanceSheetDismissed')
+  } catch {
+    // 저장소를 못 다루면 무시
+  }
 }

@@ -140,6 +140,9 @@ const MainPage = ({
     voteId: number
     optionId: number
   } | null>(null)
+  // 출석 시트를 열어도 되는지: 로그인 후 pending 오늘 투표 확인이 끝났고 제출할 게 없을 때만 true
+  // (제출 중인 투표 결과 위를 시트가 덮지 않게)
+  const [attendanceSheetReady, setAttendanceSheetReady] = useState(false)
   // 투표 404 후 다시 조회해도 같은 게임이거나 없으면 이번 세션은 trending 히어로로 대체
   const [dailyUnavailable, setDailyUnavailable] = useState(false)
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
@@ -147,7 +150,7 @@ const MainPage = ({
   const attendedToday = useAttendedToday(isLoggedIn)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
-  const mbti = useAppSelector((state) => state.member.profile?.mbti)
+  const profile = useAppSelector((state) => state.member.profile)
   const router = useRouter()
 
   // 예전 `/` 인증 분기 화면의 역할: 로그인했지만 프로필(온보딩) 미완료면 온보딩으로.
@@ -267,14 +270,20 @@ const MainPage = ({
     setIsLoggedIn(loggedIn)
     if (!loggedIn && initialDaily !== undefined) {
       setDailySynced(true)
+      setAttendanceSheetReady(true)
       return
     }
-    void refetchDaily({ initialSync: true }).then((result) => {
-      // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
-      if (!loggedIn || result.status !== 'ok' || !result.data) return
-      const pending = readPendingDailyVote(result.data)
-      if (pending) setPendingDailyVote(pending)
-    })
+    void refetchDaily({ initialSync: true })
+      .then((result) => {
+        // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
+        const pending =
+          loggedIn && result.status === 'ok' && result.data
+            ? readPendingDailyVote(result.data)
+            : null
+        if (pending) setPendingDailyVote(pending)
+        setAttendanceSheetReady(!pending)
+      })
+      .catch(() => setAttendanceSheetReady(true))
   }, [initialDaily, refetchDaily])
 
   // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·마감·실패) trending 으로 대체
@@ -351,7 +360,11 @@ const MainPage = ({
       />
 
       {/* 로그인 + 오늘 미출석이면 마운트 후 0.8초 뒤 출석 시트 (하루 1회) */}
-      <AttendanceSheet isLoggedIn={isLoggedIn} attendedToday={attendedToday} />
+      <AttendanceSheet
+        isLoggedIn={isLoggedIn}
+        attendedToday={attendedToday}
+        ready={attendanceSheetReady}
+      />
 
       {/* 모바일은 로고 헤더뿐이라 화면에 숨기고, PC 에선 소개 문구로 노출 */}
       <div className="sr-only lg:not-sr-only lg:flex lg:flex-col lg:gap-ds-1">
@@ -389,7 +402,8 @@ const MainPage = ({
                 <YesterdayResultStrip summary={visibleDaily.yesterday} />
               )}
               <FortuneCard
-                mbti={mbti}
+                mbti={profile?.mbti}
+                profileLoaded={profile !== null}
                 isLoggedIn={isLoggedIn}
                 daily={visibleDaily}
               />
@@ -415,7 +429,12 @@ const MainPage = ({
               ) : (
                 <EmptyState text="아직 인기 밸런스가 없어요" />
               )}
-              <FortuneCard mbti={mbti} isLoggedIn={isLoggedIn} daily={null} />
+              <FortuneCard
+                mbti={profile?.mbti}
+                profileLoaded={profile !== null}
+                isLoggedIn={isLoggedIn}
+                daily={null}
+              />
             </>
           )}
         </section>

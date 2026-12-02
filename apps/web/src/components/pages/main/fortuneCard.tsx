@@ -17,16 +17,25 @@ const TODAY_BALANCE_ID = 'today-balance'
 interface Props {
   /** 프로필 MBTI. 없거나 16유형이 아니면 설정 유도 */
   mbti?: string | null
+  /** 프로필 응답을 받았는지. 받기 전엔 MBTI 를 알 수 없으니 설정 유도 대신 자리만 둔다 */
+  profileLoaded: boolean
   isLoggedIn: boolean
   /** 오늘의 밸런스. 없으면 행운 선택 줄을 숨긴다 */
   daily: DailyVoteToday | null
 }
 
+const shell = 'rounded-2xl bg-brand-gray-50 px-4 py-3'
+
 const rowClassName =
   'typo-body-c-02 flex w-full items-center justify-between gap-2 text-left text-foreground'
 
 /** 홈 오늘의 밸런스 아래 MBTI 오늘의 운세 카드. 마운트 후에만 그린다(SSR·첫 렌더는 같은 높이의 자리만) */
-export default function FortuneCard({ mbti, isLoggedIn, daily }: Props) {
+export default function FortuneCard({
+  mbti,
+  profileLoaded,
+  isLoggedIn,
+  daily,
+}: Props) {
   const [mounted, setMounted] = useState(false)
   const [today, setToday] = useState('')
   const [opened, setOpened] = useState(false)
@@ -43,8 +52,6 @@ export default function FortuneCard({ mbti, isLoggedIn, daily }: Props) {
     }
     setMounted(true)
   }, [])
-
-  if (!mounted) return <div className="h-12" aria-hidden />
 
   const toggle = () => {
     const next = !opened
@@ -71,7 +78,18 @@ export default function FortuneCard({ mbti, isLoggedIn, daily }: Props) {
       aria-hidden
     />
   )
-  const shell = 'rounded-2xl bg-brand-gray-50 px-4 py-3'
+
+  // 마운트 전·프로필 응답 전엔 접힌 카드와 같은 높이의 빈 자리 (레이아웃 이동 방지)
+  if (!mounted || (isLoggedIn && !profileLoaded)) {
+    return (
+      <div className={shell} aria-hidden>
+        <div className={rowClassName}>
+          <span className="typo-label-01">&nbsp;</span>
+          <span className="h-4 w-4" />
+        </div>
+      </div>
+    )
+  }
 
   if (!isLoggedIn) {
     return (
