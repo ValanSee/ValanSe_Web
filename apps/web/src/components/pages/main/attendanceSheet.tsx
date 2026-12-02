@@ -163,6 +163,8 @@ interface Props {
   isLoggedIn: boolean
   /** useAttendedToday 결과 — null 은 모름(비로그인·조회 전·실패) */
   attendedToday: boolean | null
+  /** 홈이 제출 중인 오늘 투표가 없다고 확인한 뒤에만 true (투표 결과를 시트가 덮지 않게) */
+  ready: boolean
 }
 
 /**
@@ -170,7 +172,11 @@ interface Props {
  * 로그인 + 오늘 미출석(false 확정) + 오늘 "그만 보기" 안 함이면 마운트 후 0.8초 뒤 현황을 받아 연다.
  * 시트 안에서 바로 출석하고, 완료하면 1.5초 뒤 닫힌다. 첫 렌더·SSR 에서는 열지 않는다.
  */
-export default function AttendanceSheet({ isLoggedIn, attendedToday }: Props) {
+export default function AttendanceSheet({
+  isLoggedIn,
+  attendedToday,
+  ready,
+}: Props) {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<AttendanceStatus | null>(null)
   const [attending, setAttending] = useState(false)
@@ -179,7 +185,7 @@ export default function AttendanceSheet({ isLoggedIn, attendedToday }: Props) {
   // 한 번 열었거나 시도했으면 같은 마운트에서 다시 열지 않는다
   const triggeredRef = useRef(false)
 
-  const shouldOpen = isLoggedIn && attendedToday === false
+  const shouldOpen = ready && isLoggedIn && attendedToday === false
 
   useEffect(() => {
     if (!shouldOpen || triggeredRef.current) return

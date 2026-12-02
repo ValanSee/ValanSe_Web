@@ -21,7 +21,7 @@ const meta = {
   component: FortuneCard,
   // useGoToLogin 이 next/navigation 라우터를 쓰므로 app router 모킹
   parameters: { nextjs: { appDirectory: true } },
-  args: { mbti: 'INTJ', isLoggedIn: true, daily },
+  args: { mbti: 'INTJ', profileLoaded: true, isLoggedIn: true, daily },
   decorators: [
     (Story) => (
       <div className="max-w-sm p-4">
@@ -60,4 +60,9 @@ export const Guest: Story = { args: { isLoggedIn: false } }
 export const NoDaily: Story = {
   args: { daily: null },
   beforeEach: Opened.beforeEach,
+}
+
+// 로그인 직후 프로필 응답 전 — 접힌 카드와 같은 높이의 빈 자리
+export const ProfileLoading: Story = {
+  args: { mbti: undefined, profileLoaded: false },
 }
