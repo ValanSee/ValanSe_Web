@@ -19,6 +19,7 @@
 |---|---|---|---|
 | SCR-HOME-001 | `/` | ✗ | [SCR-HOME-001_home.md](./SCR-HOME-001_home.md) |
 | SCR-CREATE-001 | `/create` | ✓ | [SCR-CREATE-001_create.md](./SCR-CREATE-001_create.md) |
+| SCR-ATTENDANCE-001 | `/attendance` | ✓ | [SCR-ATTENDANCE-001_attendance.md](./SCR-ATTENDANCE-001_attendance.md) |
 | SCR-ACCOUNT-001 | `/account-deletion` | ✓ | [SCR-ACCOUNT-001_account-deletion.md](./SCR-ACCOUNT-001_account-deletion.md) |
 | SCR-MY-001 | `/my` | ✓ | [SCR-MY-001_my.md](./SCR-MY-001_my.md) |
 | SCR-MY-COMMENT-001 | `/my/comment` | ✓ | [SCR-MY-COMMENT-001_my-comment.md](./SCR-MY-COMMENT-001_my-comment.md) |
