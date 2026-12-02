@@ -16,10 +16,12 @@ import {
 } from '@/store/thunks/memberThunks'
 import { useDebounce } from '@/hooks/useDebounce'
 import Header from '@/components/_shared/header'
-import Loading from '@/components/_shared/loading'
+import {
+  EditBodySkeleton,
+  myPageRootClass,
+} from '@/components/_shared/skeleton/mySkeletons'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 
 const genderOptions: { label: string; value: Gender }[] = [
   { label: '남성', value: 'MALE' },
@@ -133,13 +135,21 @@ const EditPage = () => {
     router.push('/my')
   }
 
-  if (!myPageData) return <Loading />
+  const header = <Header title="프로필 수정" showBackButton />
+
+  // loading.tsx 와 같은 헤더 + 본문 스켈레톤을 이어 보여준다 (로고 로더 없이)
+  if (!myPageData) {
+    return (
+      <div className={myPageRootClass()}>
+        {header}
+        <EditBodySkeleton />
+      </div>
+    )
+  }
 
   return (
-    <div
-      className={cn('flex min-h-screen flex-col bg-card', DESKTOP_PAGE_COLUMN)}
-    >
-      <Header title="프로필 수정" showBackButton />
+    <div className={myPageRootClass()}>
+      {header}
       <div className="flex flex-col gap-8 px-5 pb-8 pt-6">
         <div className="flex flex-col items-center gap-3">
           <button

@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useState,
 } from 'react'
 import {
@@ -29,7 +30,7 @@ import Header from '@/components/_shared/header'
 import Loading from '@/components/_shared/loading'
 import MoreMenu from '@/components/_shared/moreMenu'
 import ShareButton, { shareLink } from '@/components/_shared/shareButton'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { SITE_URL } from '@/constants/seo'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
@@ -98,6 +99,15 @@ function PollDetailContent({
   const [detailSynced, setDetailSynced] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
   const [showStats, setShowStats] = useState(false)
+  // 통계 차트용 선택지. 참조가 바뀌면 차트가 재조회하므로 memo
+  const statOptions = useMemo(
+    () =>
+      (data?.options ?? []).map((opt) => ({
+        label: opt.label,
+        content: opt.content,
+      })),
+    [data?.options],
+  )
   const router = useRouter()
 
   // 본인 게시글 여부 파악을 위한 profile 조회
@@ -338,6 +348,7 @@ function PollDetailContent({
             {data && data.hasVoted && (
               <VoteChart
                 voteId={data.voteId}
+                options={statOptions}
                 showStats={showStats}
                 setShowStatsAction={setShowStats}
               />
@@ -360,6 +371,36 @@ function PollDetailContent({
               >
                 친구는 뭘 골랐을까? 물어보기
               </Button>
+            )}
+            {/*
+              로그인 사용자의 hasVoted 동기화 전: 결과 토글 + 공유 버튼 자리를 같은 크기로 미리 잡아
+              동기화 후 '이미 투표함'이면 아래 댓글이 밀리지 않게. 미투표로 밝혀지면 자리만 빠진다.
+              노출은 globals.css 의 html[data-has-token] 규칙 (토큰 없는 방문자·크롤러에겐 미노출)
+            */}
+            {!synced && !data.hasVoted && (
+              <div data-poll-result-placeholder aria-hidden>
+                {/* VoteChart 바깥 래퍼·토글과 같은 구조 */}
+                <div className="mt-4 flex flex-col gap-3">
+                  <div className="typo-label-01 flex w-full animate-pulse items-center justify-between rounded-2xl border border-transparent bg-brand-gray-50 px-5 py-4">
+                    <span className="invisible">투표 결과 자세히 보기</span>
+                    <Icon
+                      icon="icon-park-outline:down"
+                      width={20}
+                      className="invisible"
+                    />
+                  </div>
+                </div>
+                <div
+                  className={cn(
+                    buttonVariants({ variant: 'gray', fullWidth: true }),
+                    'my-4 animate-pulse',
+                  )}
+                >
+                  <span className="invisible">
+                    친구는 뭘 골랐을까? 물어보기
+                  </span>
+                </div>
+              </div>
             )}
             {bestComment && bestComment.totalCommentCount > 0 && (
               <PreviewCommentCard

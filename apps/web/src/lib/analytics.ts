@@ -15,6 +15,10 @@ export type AnalyticsEventName =
   | 'onboarding_complete'
   | 'comment'
   | 'create_vote'
+  /** 투표 누적 후 앱에 네이티브 리뷰 창을 요청 (utils/storeReview.ts) */
+  | 'store_review_prompt'
+  /** 마이 탭 '앱 평가하기'로 스토어 리뷰 화면을 연 경우 */
+  | 'store_review_open'
 
 type AnalyticsParams = Record<string, string | number | boolean | undefined>
 

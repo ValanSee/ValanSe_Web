@@ -312,6 +312,77 @@ html[data-has-token] [data-poll-pending] [data-poll-options] {
 html[data-has-token] [data-poll-pending] [data-poll-options-skeleton] {
   display: block;
 }
+/* 같은 조건에서 결과 토글·공유 버튼 자리 확보 (pollDetailPage). contents 라 실제 요소와 margin 동작이 같다 */
+[data-poll-result-placeholder] {
+  display: none;
+}
+html[data-has-token] [data-poll-result-placeholder] {
+  display: contents;
+}
+
+/*
+ * 홈 오늘의 밸런스: 로그인 사용자의 내 참여(my) 동기화 전(data-daily-pending) 선택지·비율·메시지·보상 칩 대신 스켈레톤.
+ * 내용은 visibility 로만 가려 자리를 그대로 차지 → 동기화 후 높이 변화 없음. 스켈레톤은 그 위에 겹침.
+ * html[data-has-token] 은 layout.tsx 인라인 스크립트(첫 로드)와 mainPage(클라이언트 이동)가 설정.
+ */
+[data-daily-skeleton] {
+  display: none;
+}
+html[data-has-token] [data-daily-pending] [data-daily-content] {
+  visibility: hidden;
+}
+html[data-has-token] [data-daily-pending] [data-daily-skeleton] {
+  display: block;
+}
+
+/*
+ * 엔트리 Apple 로그인 버튼: Android 앱 WebView 에서만 숨김.
+ * html[data-android-app] 은 layout.tsx 인라인 스크립트가 첫 페인트 전에 설정 (늦으면 appleLoginButton 이 마운트 후 설정)
+ */
+html[data-android-app] [data-apple-login] {
+  display: none;
+}
+
+/*
+ * 페이지 진입 전환 (routeTransition.tsx 가 data-route-enter 부여, 첫 로드는 없음).
+ * 래퍼 전체가 아니라 페이지 루트(.page-safe-bottom 의 마지막 자식)의 자식 중 header 를 뺀 나머지에 건다
+ * → sticky 헤더는 전환 내내 그대로 보여 탭 이동마다 화면 전체가 깜빡이지 않는다.
+ * 투명도는 0.6 에서 시작해 빈 프레임이 없다.
+ * :where() 로 우선순위 0 → 자식이 자체 animate-* (스켈레톤 pulse 등) 를 가지면 그쪽이 이긴다.
+ * transform 은 모바일 탭 방향 슬라이드에서만 (PC · 동작 줄이기 · 방향 없음은 opacity 만 →
+ * position: fixed 자손이 화면 기준으로 남음)
+ */
+@keyframes route-enter-fade {
+  from {
+    opacity: 0.6;
+  }
+}
+@keyframes route-enter-from-right {
+  from {
+    opacity: 0.6;
+    transform: translate3d(25%, 0, 0);
+  }
+}
+@keyframes route-enter-from-left {
+  from {
+    opacity: 0.6;
+    transform: translate3d(-25%, 0, 0);
+  }
+}
+:where([data-route-enter] > :last-child > :not(header)) {
+  animation: route-enter-fade 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+:where([data-route-enter='right'] > :last-child > :not(header)) {
+  animation-name: route-enter-from-right;
+}
+:where([data-route-enter='left'] > :last-child > :not(header)) {
+  animation-name: route-enter-from-left;
+}
+@media (min-width: 1024px), (prefers-reduced-motion: reduce) {
+  :where([data-route-enter] > :last-child > :not(header)) {
+    animation-name: route-enter-fade;
+  }
+}
 
 /*
  * 모든 페이지 하단 안전영역 여백 (app/template.tsx 가 페이지를 감싸며 부여).
