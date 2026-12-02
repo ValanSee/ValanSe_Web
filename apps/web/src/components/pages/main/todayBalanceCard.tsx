@@ -315,6 +315,7 @@ export default function TodayBalanceCard({
   return (
     // 등장 애니메이션은 두지 않는다 (페이지 전환 애니메이션과 겹치고, 다시 마운트될 때마다 카드가 다시 떠올라 깜빡임)
     <article
+      id="today-balance"
       data-daily-pending={syncing ? '' : undefined}
       className="bg-hero-trending relative overflow-hidden rounded-2xl p-4 shadow-[0_0_4px_rgba(0,0,0,0.08)]"
     >

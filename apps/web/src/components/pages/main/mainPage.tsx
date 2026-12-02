@@ -31,8 +31,10 @@ import HomeVoteCard from './homeVoteCard'
 import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
 import AttendanceSheet from './attendanceSheet'
+import FortuneCard from './fortuneCard'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
+import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { fetchProfileThunk } from '@/store/thunks/memberThunks'
 import { getAccessToken } from '@/utils/tokenUtils'
 import { clearPendingVote, peekPendingVote } from '@/utils/authRedirect'
@@ -145,6 +147,7 @@ const MainPage = ({
   const attendedToday = useAttendedToday(isLoggedIn)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
+  const mbti = useAppSelector((state) => state.member.profile?.mbti)
   const router = useRouter()
 
   // 예전 `/` 인증 분기 화면의 역할: 로그인했지만 프로필(온보딩) 미완료면 온보딩으로.
@@ -385,6 +388,11 @@ const MainPage = ({
               {visibleDaily.yesterday && (
                 <YesterdayResultStrip summary={visibleDaily.yesterday} />
               )}
+              <FortuneCard
+                mbti={mbti}
+                isLoggedIn={isLoggedIn}
+                daily={visibleDaily}
+              />
               {subTrending && (
                 <div className="mt-3 flex flex-col gap-3">
                   <SectionHeader
@@ -407,6 +415,7 @@ const MainPage = ({
               ) : (
                 <EmptyState text="아직 인기 밸런스가 없어요" />
               )}
+              <FortuneCard mbti={mbti} isLoggedIn={isLoggedIn} daily={null} />
             </>
           )}
         </section>
