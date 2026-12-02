@@ -24,8 +24,8 @@ const buttonVariants = cva(
           'bg-destructive text-destructive-foreground hover:bg-brand-red-200 disabled:bg-brand-gray-75',
       },
       size: {
-        xl: 'h-14 px-4 rounded-xl typo-label-01',
-        l: 'h-12 px-4 rounded-xl typo-label-01',
+        xl: 'h-14 px-4 rounded-xl typo-label-02',
+        l: 'h-12 px-4 rounded-xl typo-label-02',
         m: 'h-10 px-3 rounded-lg typo-label-02',
         s: 'h-9 px-3 rounded-lg typo-label-03',
         ss: 'h-7 px-2 rounded-md typo-label-03',

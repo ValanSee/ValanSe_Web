@@ -26,12 +26,18 @@ export default function TodayDetailPage({ summary }: Props) {
   return (
     <div
       className={cn(
-        'flex min-h-screen flex-col bg-card pb-24',
+        'flex min-h-screen flex-col bg-card pb-24 lg:bg-transparent',
         DESKTOP_PAGE_COLUMN,
       )}
     >
-      <Header title="오늘의 밸런스 결과" showBackButton titleAs="p" />
-      <main className="flex flex-col gap-5 px-4 pt-4">
+      {/* PC 는 상단 GNB 가 있어 모바일 뒤로가기 헤더를 숨기고 본문을 카드로 올린다 */}
+      <Header
+        className="lg:hidden"
+        title="오늘의 밸런스 결과"
+        showBackButton
+        titleAs="p"
+      />
+      <main className="flex flex-col gap-5 px-4 pt-4 lg:mt-ds-8 lg:rounded-2xl lg:bg-card lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
         <div className="flex flex-col gap-2">
           <p className="typo-label-01 text-muted-foreground">
             {formatTodayDate(summary.date)}
@@ -48,11 +54,20 @@ export default function TodayDetailPage({ summary }: Props) {
           aria-label="최종 결과"
           className="flex flex-col gap-3 rounded-2xl bg-brand-gray-50 p-4"
         >
-          {label && <p className="typo-title-02 text-primary">{label}</p>}
-          <TodayResultBar summary={summary} />
-          <p className="typo-label-01 text-muted-foreground">
-            총 {total.toLocaleString('ko-KR')}명 참여
-          </p>
+          {/* 참여자가 없던 날은 0% · 0% 막대 대신 안내 문구만 */}
+          {total === 0 ? (
+            <p className="typo-body-b-01 text-brand-gray-200">
+              이날은 참여한 사람이 없었어요
+            </p>
+          ) : (
+            <>
+              {label && <p className="typo-title-02 text-primary">{label}</p>}
+              <TodayResultBar summary={summary} />
+              <p className="typo-label-01 text-muted-foreground">
+                총 {total.toLocaleString('ko-KR')}명 참여
+              </p>
+            </>
+          )}
         </section>
 
         <div className="flex flex-col gap-2">
