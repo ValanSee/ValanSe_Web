@@ -6,15 +6,18 @@ import { isAxiosError } from 'axios'
 import { useVoteAction } from '@/hooks/utils/useVoteAction'
 import { useCountdown } from '@/hooks/utils/useCountdown'
 import AlarmClockIcon from '@/components/_shared/icons/alarmClockIcon'
+import FlameIcon from '@/components/_shared/icons/flameIcon'
 import PointCoinIcon from '@/components/_shared/icons/pointCoinIcon'
 import { cn } from '@/lib/utils'
-import type { DailyVoteToday } from '@/types/dailyVote'
+import type { DailyVoteStreak, DailyVoteToday } from '@/types/dailyVote'
 import HeroOptionButton from './heroOptionButton'
 import {
   afterVoteMessage,
   beforeVoteMessage,
   percent,
   rewardChip,
+  streakAchievementChip,
+  streakLine,
   type TodayRewardState,
 } from './todayBalanceCopy'
 
@@ -25,10 +28,13 @@ export interface TodayBalanceCardSeed {
   selectedOptionId?: number | null
   rewardState?: LoggedInRewardState
   tally?: { aCount: number; bCount: number }
+  streak?: DailyVoteStreak | null
 }
 
 interface Props {
   data: DailyVoteToday
+  /** 내 연속 참여 현황 (비로그인·없음이면 줄을 숨긴다). 매 렌더 props 에서 읽으므로 마운트 뒤 재조회로 늦게 와도 반영된다. 투표 응답의 streak 이 오면 그 값이 우선 */
+  streak?: DailyVoteStreak | null
   isLoggedIn: boolean
   /**
    * 로그인 기준 내 참여(my) 동기화 중. 토큰 보유자에겐 선택지~보상 칩 자리에 스켈레톤
@@ -55,6 +61,7 @@ interface Props {
  */
 export default function TodayBalanceCard({
   data,
+  streak: initialStreak,
   isLoggedIn,
   syncing,
   onExpire,
@@ -79,10 +86,17 @@ export default function TodayBalanceCard({
     initialState?.rewardState ?? (data.my ? 'participated' : 'notParticipated'),
   )
 
+  // 투표 응답으로 받은 streak 만 state 로 들고, 나머지는 props 에서 파생 (재조회 후 리마운트 없이 반영)
+  const [streakFromVote, setStreakFromVote] = useState<DailyVoteStreak | null>(
+    initialState?.streak ?? null,
+  )
+
   // 같은 게임의 새 데이터(로그인 기준 첫 동기화로 my 가 채워짐 등)가 오면 다시 마운트하지 않고 상태만 맞춘다.
   // 렌더 중 이전 props 와 비교해 갱신하는 React 권장 패턴 (게임이 바뀌면 부모가 key 로 다시 마운트)
   const [syncedData, setSyncedData] = useState(data)
   if (syncedData !== data) {
+    // 부모 key 가 바뀌지 않고 게임만 바뀌는 경우 대비: 이전 게임의 투표 응답 streak 은 버린다
+    if (data.voteId !== syncedData.voteId) setStreakFromVote(null)
     setSyncedData(data)
     setSelectedId(data.my?.currentOptionId ?? null)
     setTally({ aCount: data.todayACount, bCount: data.todayBCount })
@@ -99,6 +113,15 @@ export default function TodayBalanceCard({
       const daily = res.daily
       if (!daily) return
       if (daily.todayTally) setTally(daily.todayTally)
+      if (daily.streak) {
+        const nextStreak = daily.streak
+        // 서버는 그날 두 번째 요청부터 rewarded 를 비우므로, 비어 있으면 앞서 받은 달성 칩을 유지
+        setStreakFromVote((prev) =>
+          nextStreak.rewarded.length === 0 && prev?.rewarded.length
+            ? { ...nextStreak, rewarded: prev.rewarded }
+            : nextStreak,
+        )
+      }
       // 포인트를 실제로 받았을 때만 "받았어요". alreadyRewarded 는 "오늘 이미 참여"
       if (daily.reward?.point > 0) setRewardState('justRewarded')
       else if (daily.reward?.alreadyRewarded) {
@@ -236,10 +259,43 @@ export default function TodayBalanceCard({
     <span className={chipClass}>{chipContent}</span>
   )
 
+  const streak = streakFromVote ?? initialStreak ?? data.myStreak ?? null
+  const streakText = isLoggedIn && streak ? streakLine(streak) : null
+  // 달성 칩은 투표 응답에서 받은 rewarded 만 (GET 은 항상 빈 배열)
+  const achievements = isLoggedIn && streakFromVote
+    ? streakFromVote.rewarded
+        .map((r) => streakAchievementChip(streakFromVote.current, r))
+        .filter((t): t is string => t !== null)
+    : []
+
   const messageLine = (
     <p className="typo-body-c-02 mt-2 text-center text-primary-foreground">
       {message}
     </p>
+  )
+
+  const streakBlock = (
+    <>
+      {achievements.length > 0 && (
+        <div className="mt-2 flex flex-col items-center gap-1">
+          {achievements.map((text) => (
+            <span
+              key={text}
+              className="typo-label-01 inline-flex items-center gap-1 rounded-full bg-brand-yellow-300 py-1 pl-2 pr-3 text-brand-black"
+            >
+              <PointCoinIcon size={14} />
+              {text}
+            </span>
+          ))}
+        </div>
+      )}
+      {streakText && (
+        <p className="typo-body-c-03 mt-2 flex items-center justify-center gap-1 text-primary-foreground/80">
+          <FlameIcon size={14} />
+          {streakText}
+        </p>
+      )}
+    </>
   )
 
   const skeleton = (
@@ -271,6 +327,7 @@ export default function TodayBalanceCard({
           {ratio}
           {messageLine}
           <div className="flex justify-center">{chip}</div>
+          {streakBlock}
         </div>
         {skeleton}
       </div>

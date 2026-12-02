@@ -25,6 +25,8 @@ import { fetchDailyToday } from '@/api/dailyVote'
 import type { Vote } from '@/types/balanse/vote'
 import type { DailyVoteToday } from '@/types/dailyVote'
 import { useReportedContent } from '@/hooks/utils/useReportedContent'
+import { useAttendedToday } from '@/hooks/utils/useAttendedToday'
+import AttendanceEntryLink from '@/components/_shared/attendanceEntryLink'
 import HomeVoteCard from './homeVoteCard'
 import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
@@ -139,6 +141,7 @@ const MainPage = ({
   const [dailyUnavailable, setDailyUnavailable] = useState(false)
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const attendedToday = useAttendedToday(isLoggedIn)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
   const router = useRouter()
@@ -337,6 +340,10 @@ const MainPage = ({
             priority
           />
         }
+        // 비로그인은 아이콘을 그리지 않는다 (SSR 마크업 동일 유지)
+        trailing={
+          isLoggedIn ? <AttendanceEntryLink attended={attendedToday} /> : null
+        }
       />
 
       {/* 모바일은 로고 헤더뿐이라 화면에 숨기고, PC 에선 소개 문구로 노출 */}
@@ -359,6 +366,7 @@ const MainPage = ({
               <TodayBalanceCard
                 key={`${visibleDaily.voteId}:${dailyVersion}`}
                 data={visibleDaily}
+                streak={visibleDaily.myStreak}
                 isLoggedIn={isLoggedIn}
                 syncing={!dailySynced}
                 onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
