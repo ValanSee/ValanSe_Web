@@ -440,7 +440,7 @@ const MainPage = ({
         </section>
 
         {/* 이런 주제는 어때요? */}
-        <section className="mt-6 flex flex-col gap-3 border-b-8 border-brand-gray-50 bg-card py-5 lg:mt-0 lg:rounded-2xl lg:border-b-0 lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
+        <section className="mt-6 flex flex-col gap-3 border-b-8 border-brand-gray-50 bg-card py-5 lg:mt-0 lg:self-start lg:rounded-2xl lg:border-b-0 lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
           <div className="px-4 lg:px-0">
             <SectionHeader title="이런 주제는 어때요?" moreHref="/topics" />
           </div>
