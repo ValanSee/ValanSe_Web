@@ -1,4 +1,4 @@
-import type { WeeklyRankMe } from '@/types/ranking'
+import type { LastWeekMe, WeeklyRankMe } from '@/types/ranking'
 
 /** 닉네임이 없을 때(null) 대신 보이는 문구 */
 export const UNKNOWN_NICKNAME = '알 수 없는 사용자'
@@ -50,4 +50,12 @@ export function formatPoints(points: number): string {
 export function myRankLine(me: WeeklyRankMe): string {
   if (me.rank === null) return '이번 주 포인트를 모으면 순위에 올라요'
   return `나 ${me.rank}위 · ${formatPoints(me.points)}P`
+}
+
+/** 입상 축하 팝업 본문. 보상 포인트가 0 이면 포인트 부분을 뺀다 */
+export function rewardBodyLine(me: LastWeekMe): string {
+  const title = `칭호 '주간 ${me.rank}위'를 받았어요`
+  return me.rewardPoint > 0
+    ? `+${formatPoints(me.rewardPoint)}P와 ${title}`
+    : title
 }

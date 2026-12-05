@@ -165,6 +165,11 @@ interface Props {
   attendedToday: boolean | null
   /** 홈이 제출 중인 오늘 투표가 없다고 확인한 뒤에만 true (투표 결과를 시트가 덮지 않게) */
   ready: boolean
+  /**
+   * 시트가 더 열릴 일이 없어졌을 때(안 열기로 함·열었다가 닫음) 한 번 알린다.
+   * 홈이 시트 뒤에 다른 팝업을 띄울 때 겹치지 않게 순서를 맞추는 용도
+   */
+  onSettled?: () => void
 }
 
 /**
@@ -176,7 +181,13 @@ export default function AttendanceSheet({
   isLoggedIn,
   attendedToday,
   ready,
+  onSettled,
 }: Props) {
+  const onSettledRef = useRef(onSettled)
+  useEffect(() => {
+    onSettledRef.current = onSettled
+  }, [onSettled])
+  const settle = useCallback(() => onSettledRef.current?.(), [])
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<AttendanceStatus | null>(null)
   const [attending, setAttending] = useState(false)
@@ -192,7 +203,10 @@ export default function AttendanceSheet({
     let cancelled = false
     const timer = window.setTimeout(() => {
       const today = kstTodayString()
-      if (isDismissedToday(today)) return
+      if (isDismissedToday(today)) {
+        settle()
+        return
+      }
       todayRef.current = today
       fetchAttendanceMe(today, today)
         .then((next) => {
@@ -201,6 +215,7 @@ export default function AttendanceSheet({
           if (next.attendedToday) {
             // 다른 기기·탭에서 이미 출석 — 헤더 점만 끈다
             markAttendedToday(today)
+            settle()
             return
           }
           setStatus(next)
@@ -208,27 +223,32 @@ export default function AttendanceSheet({
         })
         .catch(() => {
           // 현황을 못 받으면 열지 않는다 (홈 사용을 방해하지 않음)
+          if (!cancelled) settle()
         })
     }, OPEN_DELAY_MS)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [shouldOpen])
+  }, [shouldOpen, settle])
 
   const done = status?.attendedToday === true
 
   // 출석 완료 후 자동 닫힘 (헤더 점이 꺼져 shouldOpen 이 바뀌어도 이 타이머는 유지)
   useEffect(() => {
     if (!done) return
-    const timer = window.setTimeout(() => setOpen(false), CLOSE_AFTER_DONE_MS)
+    const timer = window.setTimeout(() => {
+      setOpen(false)
+      settle()
+    }, CLOSE_AFTER_DONE_MS)
     return () => window.clearTimeout(timer)
-  }, [done])
+  }, [done, settle])
 
   const handleDismiss = useCallback(() => {
     saveDismissed(todayRef.current)
     setOpen(false)
-  }, [])
+    settle()
+  }, [settle])
 
   const handleAttend = async () => {
     if (attendingRef.current || !status || status.attendedToday) return

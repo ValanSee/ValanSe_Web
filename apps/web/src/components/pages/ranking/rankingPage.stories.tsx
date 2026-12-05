@@ -53,6 +53,7 @@ const RANKING: WeeklyRanking = {
 
 const LAST_WEEK: LastWeekWinners = {
   weekStart: '2026-11-23',
+  me: null,
   winners: [
     { rank: 1, nickname: '밸런스장인', points: 1530, rewardPoint: 100 },
     { rank: 2, nickname: '새벽세시', points: 1210, rewardPoint: 50 },
@@ -141,7 +142,7 @@ export const Empty: Story = {
 export const NoLastWeek: Story = {
   args: {
     ranking: { ...RANKING, me: { rank: 7, points: TOP[6].points } },
-    lastWeek: { weekStart: '2026-11-23', winners: [] },
+    lastWeek: { weekStart: '2026-11-23', winners: [], me: null },
     myRank: { kind: 'member', me: { rank: 7, points: TOP[6].points } },
   },
 }
