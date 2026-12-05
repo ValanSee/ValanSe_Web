@@ -40,7 +40,7 @@ const ageOptions: { label: string; value: Age }[] = [
   { label: '10대', value: 'TEN' },
   { label: '20대', value: 'TWENTY' },
   { label: '30대', value: 'THIRTY' },
-  { label: '40대 이상', value: 'OVER_FOURTY' },
+  { label: '40대 이상', value: 'OVER_FORTY' },
 ]
 
 const EditPage = () => {
@@ -84,9 +84,9 @@ const EditPage = () => {
   useEffect(() => {
     if (myPageData) {
       setNickname(myPageData.nickname)
-      setGender(myPageData.gender as Gender)
-      setAge(myPageData.age as Age)
-      setMbti(myPageData.mbti as MBTI)
+      setGender((myPageData.gender as Gender) ?? null)
+      setAge((myPageData.age as Age) ?? null)
+      setMbti((myPageData.mbti as MBTI) ?? null)
     } else {
       dispatch(fetchMypageDataThunk())
     }
@@ -117,7 +117,8 @@ const EditPage = () => {
   }
 
   const handleSubmit = async () => {
-    if (!mbti || !age || !gender) return
+    // 성별·나이·MBTI 는 선택 입력이라 비어 있어도 저장한다 (닉네임만 필수)
+    if (!nickname.trim()) return
     if (nickNameMessage) {
       alert(nickNameMessage)
       return
@@ -126,8 +127,8 @@ const EditPage = () => {
       nickname,
       gender,
       age,
-      mbtiIe: mbti[0] as mbtiIe,
-      mbtiTf: mbti[2] as mbtiTf,
+      mbtiIe: mbti ? (mbti[0] as mbtiIe) : null,
+      mbtiTf: mbti ? (mbti[2] as mbtiTf) : null,
       mbti,
       role: 'USER',
     }
@@ -256,7 +257,9 @@ const EditPage = () => {
 
         {/* 성별 */}
         <div className="flex flex-col gap-3">
-          <label className="typo-title-02 text-foreground">성별</label>
+          <label className="typo-title-02 text-foreground">
+            성별 <OptionalMark />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             {genderOptions.map((opt) => (
               <Button
@@ -264,7 +267,11 @@ const EditPage = () => {
                 variant={gender === opt.value ? 'secondary' : 'ghost'}
                 size="l"
                 fullWidth
-                onClick={() => setGender(opt.value)}
+                aria-pressed={gender === opt.value}
+                // 이미 고른 값을 다시 누르면 선택을 해제한다
+                onClick={() =>
+                  setGender((prev) => (prev === opt.value ? null : opt.value))
+                }
               >
                 {opt.label}
               </Button>
@@ -274,7 +281,9 @@ const EditPage = () => {
 
         {/* 나이 */}
         <div className="flex flex-col gap-3">
-          <label className="typo-title-02 text-foreground">나이</label>
+          <label className="typo-title-02 text-foreground">
+            나이 <OptionalMark />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             {ageOptions.map((opt) => (
               <Button
@@ -282,7 +291,10 @@ const EditPage = () => {
                 variant={age === opt.value ? 'secondary' : 'ghost'}
                 size="l"
                 fullWidth
-                onClick={() => setAge(opt.value)}
+                aria-pressed={age === opt.value}
+                onClick={() =>
+                  setAge((prev) => (prev === opt.value ? null : opt.value))
+                }
               >
                 {opt.label}
               </Button>
@@ -292,7 +304,20 @@ const EditPage = () => {
 
         {/* MBTI */}
         <div className="flex flex-col gap-3">
-          <label className="typo-title-02 text-foreground">MBTI</label>
+          <div className="flex items-center justify-between">
+            <label className="typo-title-02 text-foreground">
+              MBTI <OptionalMark />
+            </label>
+            {mbti && (
+              <button
+                type="button"
+                onClick={() => setMbti(null)}
+                className="typo-body-c-02 text-brand-gray-100 underline"
+              >
+                선택 안 함
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setMbtiBottomSheetOpen(true)}
@@ -333,6 +358,11 @@ const EditPage = () => {
       </div>
     </div>
   )
+}
+
+/** 선택 입력 표시 */
+function OptionalMark() {
+  return <span className="typo-body-c-02 text-brand-gray-100">(선택)</span>
 }
 
 export default EditPage
