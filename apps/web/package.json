@@ -9,6 +9,7 @@
     "lint": "eslint --ext .ts,.tsx .",
     "format": "prettier --write .",
     "storybook": "storybook dev -p 6006",
+    "check:fortunes": "node scripts/check-fortunes.mjs",
     "build-storybook": "storybook build",
     "icons:bundle": "node scripts/build-icon-bundle.mjs"
   },
