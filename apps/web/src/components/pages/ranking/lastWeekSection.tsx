@@ -23,7 +23,7 @@ export default function LastWeekSection({ winners }: Props) {
           <li key={winner.rank} className="flex items-center gap-2">
             <RankBadge rank={winner.rank} size="s" />
             <span className="typo-body-c-01 min-w-0 flex-1 truncate text-foreground">
-              {winner.nickname}
+              {winner.nickname ?? UNKNOWN_NICKNAME}
             </span>
             <span className="typo-body-c-02 shrink-0 tabular-nums text-brand-gray-100">
               {formatPoints(winner.points)}P

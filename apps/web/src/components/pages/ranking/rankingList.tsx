@@ -3,7 +3,7 @@ import { Chip } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
 import type { WeeklyRankEntry } from '@/types/ranking'
 import RankBadge from './rankBadge'
-import { formatPoints } from './rankingCopy'
+import { formatPoints, UNKNOWN_NICKNAME } from './rankingCopy'
 
 interface Props {
   top: WeeklyRankEntry[]
@@ -33,7 +33,7 @@ export default function RankingList({ top, myRank }: Props) {
             <RankBadge rank={entry.rank} />
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <span className="typo-title-03 truncate text-foreground">
-                {entry.nickname}
+                {entry.nickname ?? UNKNOWN_NICKNAME}
               </span>
               {isMe && <span className="sr-only">(나)</span>}
               {/* 칭호 없으면(null) 숨김. 닉네임이 먼저 줄고, 긴 칭호는 말줄임 */}

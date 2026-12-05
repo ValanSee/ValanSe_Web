@@ -1,5 +1,8 @@
 import type { WeeklyRankMe } from '@/types/ranking'
 
+/** 닉네임이 없을 때(null) 대신 보이는 문구 */
+export const UNKNOWN_NICKNAME = '알 수 없는 사용자'
+
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 const DAY_MS = 24 * 60 * 60 * 1000
 

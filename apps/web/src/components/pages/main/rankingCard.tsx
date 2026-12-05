@@ -10,6 +10,7 @@ import {
   formatPoints,
   myRankLine,
   periodLine,
+  UNKNOWN_NICKNAME,
 } from '@/components/pages/ranking/rankingCopy'
 import type { WeeklyRanking } from '@/types/ranking'
 
@@ -76,7 +77,7 @@ export function RankingCardView({ ranking, isLoggedIn, now }: ViewProps) {
             <RankBadge rank={entry.rank} size="s" />
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <span className="typo-title-04 truncate text-foreground">
-                {entry.nickname}
+                {entry.nickname ?? UNKNOWN_NICKNAME}
               </span>
               {/* 칭호 없으면(null) 숨김 */}
               {entry.titleName && (
@@ -133,7 +134,8 @@ export default function RankingCard({ isLoggedIn }: Props) {
         setNow(new Date())
         setRanking(res)
       })
-      .catch(() => {
+      .catch((e) => {
+        console.error('주간 랭킹 조회 실패', e)
         if (!cancelled) setFailed(true)
       })
     return () => {

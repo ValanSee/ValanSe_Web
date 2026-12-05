@@ -408,7 +408,7 @@ const MainPage = ({
                 isLoggedIn={isLoggedIn}
                 daily={visibleDaily}
               />
-              <RankingCard isLoggedIn={isLoggedIn} />
+              <RankingCard key="ranking-card" isLoggedIn={isLoggedIn} />
               {subTrending && (
                 <div className="mt-3 flex flex-col gap-3">
                   <SectionHeader
@@ -437,7 +437,7 @@ const MainPage = ({
                 isLoggedIn={isLoggedIn}
                 daily={null}
               />
-              <RankingCard isLoggedIn={isLoggedIn} />
+              <RankingCard key="ranking-card" isLoggedIn={isLoggedIn} />
             </>
           )}
         </section>
