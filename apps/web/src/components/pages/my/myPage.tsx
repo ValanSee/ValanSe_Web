@@ -164,6 +164,7 @@ function MyPage() {
           { href: '/my/voted', label: '내가 투표한 밸런스 게임' },
           { href: '/my/comment', label: '내가 작성한 댓글' },
           { href: '/attendance', label: '출석 체크' },
+          { href: '/ranking', label: '주간 랭킹' },
         ].map((item) => (
           <Link
             key={item.href}

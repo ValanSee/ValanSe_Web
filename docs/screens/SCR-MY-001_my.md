@@ -9,7 +9,7 @@
 | 경로 | `/my` |
 | 인증 필요 | ✓ |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-11-29 |
+| 최종 수정일 | 2026-12-05 |
 
 ## 🎯 화면 목적
 
@@ -22,7 +22,7 @@
 ## 📐 레이아웃 구성
 
 1. **프로필 섹션** (MyProfileSection: 프로필 + 연결된 계정 + 회원 정보 + **내 포인트 진입**)
-2. **활동 섹션** (MyActivitySection: 작성/투표/댓글 카운트 + 이동, 메뉴에 `출석 체크`)
+2. **활동 섹션** (MyActivitySection: 작성/투표/댓글 카운트 + 이동, 메뉴에 `출석 체크`·`주간 랭킹`)
 3. **앱 평가하기** (앱 WebView 에서만, 마운트 후 표시)
 4. **계정 관리 섹션** (AccountControlSection: 로그아웃 / 계정 삭제)
 5. **하단 네비게이션 바** — 루트 레이아웃에 고정 (README 공통: 탭 전환 슬라이드)
@@ -65,6 +65,7 @@
 | 내가 투표한 게임 | `/my/voted` |
 | 내 댓글 | `/my/comment` |
 | 출석 체크 | `/attendance` (SCR-ATTENDANCE-001) |
+| 주간 랭킹 | `/ranking` (SCR-RANKING-001) |
 
 ### 3. 앱 평가하기
 
@@ -108,4 +109,5 @@
 - `SCR-MY-VOTED-001_my-voted.md`
 - `SCR-MY-COMMENT-001_my-comment.md`
 - `SCR-MY-POINT-001_my-point.md`
+- `SCR-RANKING-001_ranking.md`
 - `SCR-ACCOUNT-001_account-deletion.md`

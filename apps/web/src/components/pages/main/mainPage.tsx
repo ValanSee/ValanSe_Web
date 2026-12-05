@@ -32,6 +32,7 @@ import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
 import AttendanceSheet from './attendanceSheet'
 import FortuneCard from './fortuneCard'
+import RankingCard from './rankingCard'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
@@ -407,6 +408,7 @@ const MainPage = ({
                 isLoggedIn={isLoggedIn}
                 daily={visibleDaily}
               />
+              <RankingCard isLoggedIn={isLoggedIn} />
               {subTrending && (
                 <div className="mt-3 flex flex-col gap-3">
                   <SectionHeader
@@ -435,6 +437,7 @@ const MainPage = ({
                 isLoggedIn={isLoggedIn}
                 daily={null}
               />
+              <RankingCard isLoggedIn={isLoggedIn} />
             </>
           )}
         </section>
