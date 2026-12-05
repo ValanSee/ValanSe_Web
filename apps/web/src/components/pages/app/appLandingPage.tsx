@@ -81,7 +81,7 @@ export default function AppLandingPage() {
             <br />
             ValanSe 앱
           </h1>
-          <p className="typo-body-b-01 text-primary-foreground/90">
+          <p className="typo-body-b-01 break-keep text-primary-foreground/90">
             둘 중 하나를 고르고, 다른 사람들의 선택과 비교해 보세요.
           </p>
           <StoreButtons className="w-full sm:w-auto" />
@@ -105,7 +105,7 @@ export default function AppLandingPage() {
           >
             <div className="flex flex-1 flex-col gap-ds-2 text-center lg:text-left">
               <h2 className="typo-heading-04 text-foreground">{title}</h2>
-              <p className="typo-body-b-01 text-brand-gray-200">
+              <p className="typo-body-b-01 break-keep text-brand-gray-200">
                 {description}
               </p>
             </div>
