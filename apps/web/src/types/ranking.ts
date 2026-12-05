@@ -35,8 +35,18 @@ export type LastWeekWinner = {
   rewardPoint: number
 }
 
+/** 내 지난주 입상 정보 */
+export type LastWeekMe = {
+  rank: number
+  points: number
+  /** 지급된 보상 포인트 (0 일 수 있음) */
+  rewardPoint: number
+}
+
 /** GET /rankings/weekly/last 응답. 정산 전이면 winners 는 빈 배열 */
 export type LastWeekWinners = {
   weekStart: string
   winners: LastWeekWinner[]
+  /** 내가 지난주 입상자일 때만. 비로그인·비입상·정산 전이면 null */
+  me: LastWeekMe | null
 }

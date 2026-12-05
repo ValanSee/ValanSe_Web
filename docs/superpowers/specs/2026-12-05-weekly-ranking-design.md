@@ -80,3 +80,9 @@ PointType: WEEKLY_RANK_1(100), WEEKLY_RANK_2(50), WEEKLY_RANK_3(30)
 - 캐시 구현 방식(프로젝트에 이미 있는 것 우선), API·DTO 이름
 - 홈 카드 세부 디자인(토큰만), 랭킹 리스트 스타일
 - 지난주 결과를 홈 카드에도 보여 줄지(기본: 랭킹 페이지만)
+
+### 8-1. 입상 축하 팝업 (사용자 결정 12-05)
+- **계약**: `GET /rankings/weekly/last` → `{ weekStart, winners: [...], me: { rank, points, rewardPoint } | null }`. `me` 는 비로그인·비입상·정산 전이면 null. 로그인이면 authApi, 아니면 publicApi. 서버 SSR(`getLastWeekWinnersServer`)은 비로그인이라 me 는 null.
+- **노출**: 홈, 로그인 사용자만, 마운트 후 한 번 조회. `me` 가 있고 `localStorage['rankingRewardSeen'] !== weekStart` 일 때만 하단 시트로 연다. 닫기·`칭호 장착하러 가기`(→ `/my/titles`) 어느 쪽이든 키에 weekStart 를 저장. 로그아웃(`clearTokens`) 때 키도 지운다.
+- **문구**: 제목 `지난주 {rank}위!`, 본문 `+{rewardPoint}P와 칭호 '주간 {rank}위'를 받았어요`(보상 0P 면 `+…P와` 생략), 보조 `지난주 {points}P를 모았어요`, 버튼 `칭호 장착하러 가기` / `닫기`. 순위 배지는 `RankBadge`.
+- **출석 시트와 순서**: 겹치지 않는다. 오늘 출석 시트가 뜰 수 있으면(미출석) 시트가 닫힌 뒤 0.4초 후, 아니면 진입 0.8초 뒤.

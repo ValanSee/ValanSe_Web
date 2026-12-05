@@ -32,6 +32,7 @@ import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
 import AttendanceSheet from './attendanceSheet'
 import FortuneCard from './fortuneCard'
+import RankingRewardDialog from './rankingRewardDialog'
 import RankingCard from './rankingCard'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
@@ -149,6 +150,21 @@ const MainPage = ({
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const attendedToday = useAttendedToday(isLoggedIn)
+  // 입상 축하 팝업이 출석 시트와 겹치지 않게: 오늘 미출석(false)을 한 번이라도 봤으면
+  // 출석 시트가 더 열릴 일이 없다고 알려 올 때까지 기다린다 (출석하면 attendedToday 가 true 로
+  // 바뀌어도 시트의 "출석 완료" 표시가 닫힐 때까지 기다려야 해서 래치로 둔다)
+  const [sheetPossible, setSheetPossible] = useState(false)
+  const [sheetSettled, setSheetSettled] = useState(false)
+  useEffect(() => {
+    if (attendedToday === false) setSheetPossible(true)
+  }, [attendedToday])
+  const handleSheetSettled = useCallback(() => setSheetSettled(true), [])
+  // 출석 여부를 아직 모르면(null) 기다린다. 확정 후: 시트 가능성 있으면 settled, 없으면(true) 바로
+  const rewardAllowed =
+    attendanceSheetReady &&
+    (sheetPossible || attendedToday === false
+      ? sheetSettled
+      : attendedToday === true)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
   const profile = useAppSelector((state) => state.member.profile)
@@ -365,6 +381,14 @@ const MainPage = ({
         isLoggedIn={isLoggedIn}
         attendedToday={attendedToday}
         ready={attendanceSheetReady}
+        onSettled={handleSheetSettled}
+      />
+
+      {/* 지난주 입상자 축하 팝업. 출석 시트가 뜰 예정이면 그 시트가 닫힌 뒤에 */}
+      <RankingRewardDialog
+        isLoggedIn={isLoggedIn}
+        allowed={rewardAllowed}
+        afterSheet={sheetPossible || attendedToday === false}
       />
 
       {/* 모바일은 로고 헤더뿐이라 화면에 숨기고, PC 에선 소개 문구로 노출 */}

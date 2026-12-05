@@ -40,6 +40,9 @@
    - 내용: `지금 연속 출석 N일째`(0일이면 `오늘부터 연속 출석을 시작해요`), 오늘 출석이 보너스 날이면 `오늘 출석하면 7일 보너스 +5P!`, `출석하기 +1P` 버튼, `오늘은 그만 보기`
    - 출석하기 → `POST /attendance`. 성공 시 `markAttendedToday`(헤더 점 꺼짐) + `오늘 출석 완료` + `+NP 출석 완료`·보너스 칩(기본 포인트 = `reward.point − Σbonuses.point`, 0P 숨김) 표시 후 1.5초 뒤 자동 닫힘. 409 는 현황 재조회 후 출석 완료로 표시, 그 외 오류는 토스트 후 시트 유지
    - X·바깥 탭·그만 보기 → 오늘 KST 날짜를 `attendanceSheetDismissed` 에 저장해 그날 다시 안 띄움. `prefers-reduced-motion` 이면 애니메이션 없음
+0-1-1. **지난주 입상 축하 팝업**(2026-12-05, `rankingRewardDialog.tsx`) — 로그인 사용자만, 마운트 후 `GET /rankings/weekly/last`(authApi) 를 한 번 조회. 응답 `me`(`{rank, points, rewardPoint}`)가 있고 `localStorage['rankingRewardSeen']` 이 그 주 `weekStart` 와 다를 때만 하단 시트(출석 시트와 같은 모양, PC 는 중앙)로 연다. 로그아웃 때 이 키도 지운다.
+   - 내용: 순위 배지 + `지난주 {rank}위!`, `+{rewardPoint}P와 칭호 '주간 {rank}위'를 받았어요`(보상 0P 면 `+…P와` 생략), `지난주 {points}P를 모았어요`, `칭호 장착하러 가기`(→ `/my/titles`), `닫기`. 닫기·X·바깥 탭·버튼 모두 `rankingRewardSeen` 에 weekStart 저장
+   - 순서: 출석 시트와 겹치지 않는다. 오늘 미출석이라 출석 시트가 뜰 수 있으면 시트가 닫히거나(그만 보기·출석 완료 후 자동 닫힘) 열리지 않기로 정해진 뒤 0.4초 후에 열고(`AttendanceSheet` 의 `onSettled`), 이미 출석했으면 진입 0.8초 뒤에 연다. 조회 실패·`me` null 이면 열지 않는다
 0-2. **MBTI 오늘의 운세 카드**(2026-12-02, `fortuneCard.tsx`) — 오늘의 밸런스(또는 뜨고 있는 밸런스 히어로) 바로 아래, 작은 `뜨고 있는 밸런스` 카드 위. 마운트 후에만 그린다(SSR·첫 렌더는 같은 높이의 빈 자리). MBTI 는 redux `member.profile.mbti`(`fetchProfileThunk`)에서 읽는다.
    - 로그인 + MBTI 16유형: 접힌 `{MBTI} 오늘의 운세 보기 ›` → 누르면 오늘의 운세 한 줄 펼침. 펼친 상태는 `localStorage['fortuneOpened']` = 오늘 KST 날짜로 그날 유지
    - 운세 문구: `constants/fortunes.ts`(MBTI당 30개, 해요체). `FNV-1a(mbti:날짜) % 30`, 같은 MBTI·같은 날이면 같은 문구 (`fortuneCopy.ts`)
@@ -187,6 +190,7 @@
 |---|---|---|
 | GET | `/daily-votes/today` | 오늘의 밸런스 + 어제의 결과 (서버 SSR 비로그인, 로그인 시 클라이언트에서 authApi 로 재조회 · 자정·404 시 재조회. 204 = 오늘 게임 없음) |
 | GET | `/rankings/weekly` | 이번 주 랭킹 카드 (마운트 후 1회, 로그인 시 authApi 로 내 순위 포함. 실패·빈 목록이면 카드 숨김) |
+| GET | `/rankings/weekly/last` | 지난주 입상 축하 팝업 (로그인 시 마운트 후 1회, authApi. `me` 있을 때만 팝업) |
 | GET | `/votes/trending?days=7` | 뜨고 있는 밸런스 (서버 SSR. 오늘의 밸런스 없을 때 1위 히어로, 있을 때 오늘 게임이 아닌 최상위 1개를 작은 카드로) |
 | GET | `/votes?category=ALL&sort=latest&size=3` | 올라오고 있는 밸런스 (서버 SSR) |
 
