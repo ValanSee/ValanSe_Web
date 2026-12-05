@@ -17,9 +17,12 @@ const CATEGORY_LABEL: Record<string, string> = {
 export default function BalanseHistoryCard({
   data,
   onClick,
+  showAuthor = true,
 }: {
   data: MyVoteHistoryItem
   onClick?: () => void
+  /** 작성자 닉네임 표시. 목록 API 에 작성자가 없어 내 닉네임을 쓰므로 '내가 만든' 목록에서만 켠다 */
+  showAuthor?: boolean
 }) {
   const nickname = useAppSelector((s) => s.member.profile?.nickname)
 
@@ -34,7 +37,8 @@ export default function BalanseHistoryCard({
           {CATEGORY_LABEL[data.category] ?? data.category}
         </Chip>
         <span className="typo-body-c-02 text-brand-gray-100">
-          {nickname} · {formatKstDate(data.createdAt)}
+          {showAuthor && nickname ? `${nickname} · ` : ''}
+          {formatKstDate(data.createdAt)}
         </span>
       </div>
       <h3 className="typo-heading-06 text-foreground">{data.title}</h3>
