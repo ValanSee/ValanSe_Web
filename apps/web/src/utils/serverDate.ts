@@ -23,3 +23,22 @@ export const formatKstDate = (value: string): string => {
   const date = parseServerDate(value)
   return Number.isNaN(date.getTime()) ? value : kstDateFormat.format(date)
 }
+
+const kstDateTimeFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+// KST 기준 YYYY.MM.DD HH:mm (포인트 내역 등). 못 읽는 값은 그대로 둔다.
+export const formatKstDateTime = (value: string): string => {
+  if (!value) return ''
+  const date = parseServerDate(value)
+  return Number.isNaN(date.getTime())
+    ? value
+    : kstDateTimeFormat.format(date).replaceAll('-', '.')
+}

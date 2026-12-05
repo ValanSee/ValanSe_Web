@@ -262,14 +262,15 @@ export default function TodayBalanceCard({
   const streak = streakFromVote ?? initialStreak ?? data.myStreak ?? null
   const streakText = isLoggedIn && streak ? streakLine(streak) : null
   // 달성 칩은 투표 응답에서 받은 rewarded 만 (GET 은 항상 빈 배열)
-  const achievements = isLoggedIn && streakFromVote
-    ? streakFromVote.rewarded
-        .map((r) => streakAchievementChip(streakFromVote.current, r))
-        .filter((t): t is string => t !== null)
-    : []
+  const achievements =
+    isLoggedIn && streakFromVote
+      ? streakFromVote.rewarded
+          .map((r) => streakAchievementChip(streakFromVote.current, r))
+          .filter((t): t is string => t !== null)
+      : []
 
   const messageLine = (
-    <p className="typo-body-c-02 mt-2 text-center text-primary-foreground">
+    <p className="typo-body-c-02 mt-2 break-keep text-center text-primary-foreground">
       {message}
     </p>
   )

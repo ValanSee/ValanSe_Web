@@ -169,7 +169,7 @@ function MyPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="typo-label-01 flex items-center justify-between py-3 text-foreground"
+            className="typo-label-02 flex items-center justify-between py-3 text-foreground"
           >
             {item.label}
             <Icon
@@ -191,7 +191,7 @@ function MyPage() {
             <button
               type="button"
               onClick={openStoreReview}
-              className="typo-label-01 flex items-center justify-between py-3 text-foreground"
+              className="typo-label-02 flex items-center justify-between py-3 text-foreground"
             >
               앱 평가하기
               <Icon
@@ -211,20 +211,20 @@ function MyPage() {
         <h2 className="typo-title-03 pb-2 text-brand-gray-200">계정 관리</h2>
         <Link
           href="/my/blocks"
-          className="typo-label-01 py-3 text-left text-foreground"
+          className="typo-label-02 py-3 text-left text-foreground"
         >
           차단한 사용자
         </Link>
         <button
           type="button"
           onClick={handleLogout}
-          className="typo-label-01 py-3 text-left text-foreground"
+          className="typo-label-02 py-3 text-left text-foreground"
         >
           로그아웃
         </button>
         <Link
           href="/account-deletion"
-          className="typo-label-01 py-3 text-left text-brand-gray-100"
+          className="typo-label-02 py-3 text-left text-brand-gray-100"
         >
           탈퇴하기
         </Link>

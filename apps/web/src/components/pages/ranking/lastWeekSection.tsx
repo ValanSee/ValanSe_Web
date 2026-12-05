@@ -1,6 +1,6 @@
 import type { LastWeekWinner } from '@/types/ranking'
 import RankBadge from './rankBadge'
-import { formatPoints } from './rankingCopy'
+import { formatPoints, UNKNOWN_NICKNAME } from './rankingCopy'
 
 interface Props {
   winners: LastWeekWinner[]
