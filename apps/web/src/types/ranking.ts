@@ -1,7 +1,7 @@
 /** 이번 주 랭킹의 한 줄 */
 export type WeeklyRankEntry = {
   rank: number
-  nickname: string
+  nickname: string | null
   /** 대표 칭호 (없으면 null) */
   titleName: string | null
   points: number
@@ -29,7 +29,7 @@ export type WeeklyRanking = {
 /** 지난주 입상자 */
 export type LastWeekWinner = {
   rank: number
-  nickname: string
+  nickname: string | null
   points: number
   /** 지급된 보상 포인트 */
   rewardPoint: number
