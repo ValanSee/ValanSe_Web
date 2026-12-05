@@ -402,7 +402,7 @@ function PollDetailContent({
                 </div>
               </div>
             )}
-            {bestComment && bestComment.totalCommentCount > 0 && (
+            {bestComment && bestComment.totalCommentCount > 1 && (
               <PreviewCommentCard
                 content={bestComment.content}
                 commentsNumber={bestComment.totalCommentCount}

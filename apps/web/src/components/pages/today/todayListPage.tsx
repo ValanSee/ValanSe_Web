@@ -23,6 +23,7 @@ function TodayListItem({ item }: { item: DailyVoteSummary }) {
   const [aPct, bPct] = percent(item.aCount ?? 0, item.bCount ?? 0)
   const aWins = item.winner === 'A'
   const bWins = item.winner === 'B'
+  const noVotes = (item.aCount ?? 0) + (item.bCount ?? 0) === 0
   return (
     <li>
       <Link
@@ -33,15 +34,22 @@ function TodayListItem({ item }: { item: DailyVoteSummary }) {
           {formatTodayDate(item.date)}
         </span>
         <span className="typo-title-02 text-foreground">{item.question}</span>
-        <span className="typo-body-c-02 text-brand-gray-200">
-          <span className={cn(aWins && 'typo-title-03 text-primary')}>
-            {item.optionA} {aPct}%
+        {/* 참여자가 없던 날은 0% : 0% 대신 선택지와 '참여 없음'만 보인다 */}
+        {noVotes ? (
+          <span className="typo-body-c-02 text-brand-gray-200">
+            {item.optionA} vs {item.optionB} · 참여 없음
           </span>
-          {' : '}
-          <span className={cn(bWins && 'typo-title-03 text-primary')}>
-            {bPct}% {item.optionB}
+        ) : (
+          <span className="typo-body-c-02 text-brand-gray-200">
+            <span className={cn(aWins && 'typo-title-03 text-primary')}>
+              {item.optionA} {aPct}%
+            </span>
+            {' : '}
+            <span className={cn(bWins && 'typo-title-03 text-primary')}>
+              {bPct}% {item.optionB}
+            </span>
           </span>
-        </span>
+        )}
       </Link>
     </li>
   )
@@ -75,12 +83,21 @@ export default function TodayListPage({
   return (
     <div
       className={cn(
-        'flex min-h-screen flex-col bg-card pb-24',
+        'flex min-h-screen flex-col bg-card pb-24 lg:bg-transparent',
         DESKTOP_PAGE_COLUMN,
       )}
     >
-      <Header title="지난 오늘의 밸런스" showBackButton />
-      <main className="flex flex-col gap-3 px-4 pt-2">
+      {/* PC 는 상단 GNB 가 있어 모바일 뒤로가기 헤더 대신 본문 제목을 보인다 */}
+      <Header
+        className="lg:hidden"
+        titleAs="p"
+        title="지난 오늘의 밸런스"
+        showBackButton
+      />
+      <main className="flex flex-col gap-3 px-4 pt-2 lg:mt-ds-8 lg:gap-ds-4 lg:rounded-2xl lg:bg-card lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
+        <h1 className="typo-heading-04 sr-only text-foreground lg:not-sr-only">
+          지난 오늘의 밸런스
+        </h1>
         {items.length === 0 ? (
           <EmptyState text="아직 지난 오늘의 밸런스가 없어요" />
         ) : (
