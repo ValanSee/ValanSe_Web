@@ -88,13 +88,18 @@ export default function RankingPage({
   const [myRank, setMyRank] = useState<MyRankState>({ kind: 'pending' })
   const [now, setNow] = useState<Date | null>(null)
   const goToLogin = useGoToLogin()
-  // 마지막으로 받은 시각 — 오래됐을 때만 다시 조회
+  // 마지막으로 조회를 시작한 시각 — 오래됐을 때만 다시 조회 (실패해도 그대로 둬 재시도 간격도 같은 60초)
   const loadedAtRef = useRef(0)
+  // 조회 중이면 true. 복귀 때 visibilitychange·focus 가 거의 함께 와도 요청은 한 번
+  const inFlightRef = useRef(false)
   // 가장 최근에 시작한 조회 번호. 늦게 도착한 이전 조회 결과는 버린다
   const requestSeqRef = useRef(0)
   const rankingRef = useRef(initialRanking)
 
   const load = useCallback(async () => {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
+    loadedAtRef.current = Date.now()
     const seq = ++requestSeqRef.current
     const loggedIn = Boolean(getAccessToken())
     setLoadFailed(false)
@@ -102,7 +107,6 @@ export default function RankingPage({
       const next = await fetchWeeklyRanking()
       if (seq !== requestSeqRef.current) return
       rankingRef.current = next
-      loadedAtRef.current = Date.now()
       setRanking(next)
       if (!loggedIn) setMyRank({ kind: 'guest' })
       else if (next.me) setMyRank({ kind: 'member', me: next.me })
@@ -110,10 +114,15 @@ export default function RankingPage({
     } catch (e) {
       if (seq !== requestSeqRef.current) return
       console.error('주간 랭킹 조회 실패', e)
-      // 이미 그린 목록이 있으면 그대로 두고 내 순위 자리만 정리한다
+      // 이미 그린 목록이 있으면 그대로 두고, 내 순위도 전에 받은 게 있으면 유지한다
       setLoadFailed(true)
-      setMyRank(loggedIn ? { kind: 'hidden' } : { kind: 'guest' })
+      if (!loggedIn) setMyRank({ kind: 'guest' })
+      else
+        setMyRank((prev) =>
+          prev.kind === 'member' ? prev : { kind: 'hidden' },
+        )
     } finally {
+      inFlightRef.current = false
       if (seq === requestSeqRef.current) setNow(new Date())
     }
   }, [])
@@ -146,7 +155,11 @@ export default function RankingPage({
       const endsAt = rankingRef.current
         ? Date.parse(rankingRef.current.endsAt)
         : NaN
-      const weekOver = !Number.isNaN(endsAt) && current.getTime() >= endsAt
+      // 주가 바뀐 뒤 아직 조회하지 않았으면 바로, 그 외엔 60초가 지났을 때만
+      const weekOver =
+        !Number.isNaN(endsAt) &&
+        current.getTime() >= endsAt &&
+        loadedAtRef.current < endsAt
       if (weekOver || current.getTime() - loadedAtRef.current > STALE_MS) {
         void load()
       }
