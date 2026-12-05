@@ -286,51 +286,58 @@ function PollCard({
               </HorizontalScroll>
             ) : (
               <div className="relative flex flex-col gap-3">
-                {localOptions.length === 2 && <VsBadge />}
                 {localOptions.map((option, idx) => {
                   const isSelected = selectedId === option.optionId
                   const unvotedAfterVote = voted && !isSelected
                   return (
-                    <button
-                      key={option.optionId ?? idx}
-                      type="button"
-                      onClick={() => handleSelect(option.optionId)}
-                      disabled={disabled}
-                      aria-pressed={isSelected}
-                      className={cn(
-                        'relative flex min-h-14 items-center gap-3 overflow-hidden rounded-xl px-4 py-3 text-left transition-colors',
-                        isSelected
-                          ? 'bg-primary text-primary-foreground'
-                          : unvotedAfterVote
-                            ? 'bg-brand-gray-200 text-primary-foreground'
-                            : 'bg-brand-gray-50 text-primary hover:bg-brand-violet-50',
-                        disabled && 'cursor-not-allowed opacity-70',
-                      )}
-                    >
-                      <div className="relative z-10 flex w-full items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <span className="typo-heading-06">
-                            {String.fromCharCode(65 + idx)}
-                          </span>
-                          <span className="typo-label-02">
-                            {option.content}
-                          </span>
+                    <Fragment key={option.optionId ?? idx}>
+                      {/* VS 는 두 버튼 사이 간격 한가운데에 둔다. 묶음 정중앙에 두면 선택지 높이가 다를 때 긴 쪽 문구를 가림.
+                          높이 0 칸이 gap 을 한 번 더 만들어 -my-1.5 로 상쇄 (12 + 12 - 6 - 6 = 12) */}
+                      {idx === 1 && localOptions.length === 2 && (
+                        <div className="relative z-20 -my-1.5 h-0">
+                          <VsBadge />
                         </div>
-                        {isSelected && (
-                          <Icon
-                            icon="tabler:check"
-                            className="text-primary-foreground"
-                            width={20}
-                            aria-hidden
-                          />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleSelect(option.optionId)}
+                        disabled={disabled}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'relative flex min-h-14 items-center gap-3 overflow-hidden rounded-xl px-4 py-3 text-left transition-colors',
+                          isSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : unvotedAfterVote
+                              ? 'bg-brand-gray-200 text-primary-foreground'
+                              : 'bg-brand-gray-50 text-primary hover:bg-brand-violet-50',
+                          disabled && 'cursor-not-allowed opacity-70',
                         )}
-                        {unvotedAfterVote && (
-                          <span className="typo-label-02 text-primary-foreground">
-                            {percentOf(option.vote_count)}%
-                          </span>
-                        )}
-                      </div>
-                    </button>
+                      >
+                        <div className="relative z-10 flex w-full items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="typo-heading-06">
+                              {String.fromCharCode(65 + idx)}
+                            </span>
+                            <span className="typo-label-02">
+                              {option.content}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <Icon
+                              icon="tabler:check"
+                              className="text-primary-foreground"
+                              width={20}
+                              aria-hidden
+                            />
+                          )}
+                          {unvotedAfterVote && (
+                            <span className="typo-label-02 text-primary-foreground">
+                              {percentOf(option.vote_count)}%
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    </Fragment>
                   )
                 })}
               </div>
