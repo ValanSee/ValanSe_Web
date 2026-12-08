@@ -38,6 +38,7 @@ import { useReportAction } from '@/hooks/utils/useReportAction'
 import { useBlockAction } from '@/hooks/utils/useBlockAction'
 import { buildCurrentReturnPath } from '@/utils/authRedirect'
 import { getAccessToken } from '@/utils/tokenUtils'
+import { anonHeaders } from '@/utils/anonId'
 import type {
   PollCommentsInitial,
   PollDetail,
@@ -144,7 +145,7 @@ function PollDetailContent({
 
       // 댓글 실패가 상세 응답까지 버리지 않도록 분리
       const [detailRes, bestRes, commentsRes] = await Promise.allSettled([
-        authApi.get<PollDetail>(`/votes/${id}`),
+        authApi.get<PollDetail>(`/votes/${id}`, { headers: anonHeaders() }),
         fetchBestComment(id),
         fetchComments(id),
       ])
