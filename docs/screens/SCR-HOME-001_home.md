@@ -9,7 +9,7 @@
 | 경로 | `/` (2026-10-05 `/main` 에서 이동, 리다이렉트 없음) |
 | 인증 필요 | ✗ (조회는 비로그인 가능, 투표 시 로그인 유도) |
 | 작성일 | 2026-05-15 |
-| 최종 수정일 | 2026-12-02 |
+| 최종 수정일 | 2026-12-05 |
 | 관련 디자인 | (Figma 링크) |
 
 ## 🎯 화면 목적
@@ -40,12 +40,20 @@
    - 내용: `지금 연속 출석 N일째`(0일이면 `오늘부터 연속 출석을 시작해요`), 오늘 출석이 보너스 날이면 `오늘 출석하면 7일 보너스 +5P!`, `출석하기 +1P` 버튼, `오늘은 그만 보기`
    - 출석하기 → `POST /attendance`. 성공 시 `markAttendedToday`(헤더 점 꺼짐) + `오늘 출석 완료` + `+NP 출석 완료`·보너스 칩(기본 포인트 = `reward.point − Σbonuses.point`, 0P 숨김) 표시 후 1.5초 뒤 자동 닫힘. 409 는 현황 재조회 후 출석 완료로 표시, 그 외 오류는 토스트 후 시트 유지
    - X·바깥 탭·그만 보기 → 오늘 KST 날짜를 `attendanceSheetDismissed` 에 저장해 그날 다시 안 띄움. `prefers-reduced-motion` 이면 애니메이션 없음
+0-1-1. **지난주 입상 축하 팝업**(2026-12-05, `rankingRewardDialog.tsx`) — 로그인 사용자만, 마운트 후 `GET /rankings/weekly/last`(authApi) 를 한 번 조회. 응답 `me`(`{rank, points, rewardPoint}`)가 있고 `localStorage['rankingRewardSeen']` 이 그 주 `weekStart` 와 다를 때만 하단 시트(출석 시트와 같은 모양, PC 는 중앙)로 연다. 로그아웃 때 이 키도 지운다.
+   - 내용: 순위 배지 + `지난주 {rank}위!`, `+{rewardPoint}P와 칭호 '주간 {rank}위'를 받았어요`(보상 0P 면 `+…P와` 생략), `지난주 {points}P를 모았어요`, `칭호 장착하러 가기`(→ `/my/titles`), `닫기`. 닫기·X·바깥 탭·버튼 모두 `rankingRewardSeen` 에 weekStart 저장
+   - 순서: 출석 시트와 겹치지 않는다. 오늘 미출석이라 출석 시트가 뜰 수 있으면 시트가 닫히거나(그만 보기·출석 완료 후 자동 닫힘) 열리지 않기로 정해진 뒤 0.4초 후에 열고(`AttendanceSheet` 의 `onSettled`), 이미 출석했으면 진입 0.8초 뒤에 연다. 조회 실패·`me` null 이면 열지 않는다
 0-2. **MBTI 오늘의 운세 카드**(2026-12-02, `fortuneCard.tsx`) — 오늘의 밸런스(또는 뜨고 있는 밸런스 히어로) 바로 아래, 작은 `뜨고 있는 밸런스` 카드 위. 마운트 후에만 그린다(SSR·첫 렌더는 같은 높이의 빈 자리). MBTI 는 redux `member.profile.mbti`(`fetchProfileThunk`)에서 읽는다.
    - 로그인 + MBTI 16유형: 접힌 `{MBTI} 오늘의 운세 보기 ›` → 누르면 오늘의 운세 한 줄 펼침. 펼친 상태는 `localStorage['fortuneOpened']` = 오늘 KST 날짜로 그날 유지
    - 운세 문구: `constants/fortunes.ts`(MBTI당 30개, 해요체). `FNV-1a(mbti:날짜) % 30`, 같은 MBTI·같은 날이면 같은 문구 (`fortuneCopy.ts`)
    - `오늘의 행운 선택: {선택지} ›` — 오늘의 밸런스가 있을 때만. `FNV-1a(mbti:날짜:luck) % 2` 로 A/B 중 하나의 `content`. 누르면 오늘의 밸런스 카드(`id="today-balance"`)로 부드럽게 스크롤
    - 비로그인: `로그인하면 내 MBTI 운세를 볼 수 있어요 ›` → 로그인(복귀 `/`)
    - 로그인했지만 MBTI 없음·16유형 아님: `MBTI를 설정하면 운세를 볼 수 있어요 ›` → `/my/edit`
+0-3. **이번 주 랭킹 카드**(2026-12-05, `rankingCard.tsx`) — MBTI 운세 카드 **바로 아래**(오늘의 밸런스가 있든 없든), 작은 `뜨고 있는 밸런스` 카드 위. 카드 전체는 링크가 아니다.
+   - 구성: 제목 `이번 주 랭킹` + 우측 `더보기 ›`(`/ranking`) → 기간 줄 `12/1~12/7 · N일 남음`(마지막 날 `오늘 마감`, 문구 helper 는 `pages/ranking/rankingCopy.ts` 재사용) → 1~3위 줄(`RankBadge` · 닉네임 말줄임 · 칭호 칩(없으면 숨김) · `{points}P`) → 내 순위 줄 `나 {rank}위 · {points}P`. 이번 주 0P(rank null)면 `이번 주 포인트를 모으면 순위에 올라요`. 비로그인(`me` null)은 내 순위 줄 없음
+   - 조회: **마운트 후 한 번만** `GET /rankings/weekly`(토큰 있으면 authApi 로 내 순위 포함). SSR 호출 없음·포커스 재조회 없음
+   - 로딩: SSR·첫 렌더·조회 중에는 실제 카드와 같은 줄 높이의 스켈레톤(로그인 기준이면 내 순위 줄 자리 포함) → 데이터가 와도 높이가 변하지 않는다
+   - 조회 실패·`top` 이 빈 배열이면 카드를 통째로 그리지 않는다
 1. **맨 위 섹션** — 오늘의 밸런스가 보일 때와 아닐 때 둘 중 하나
    - 오늘의 밸런스 있음(차단한 작성자·내가 신고한 게임 아님): 섹션 제목 `오늘의 밸런스`(더보기 `/today`) → 오늘의 밸런스 카드 → 어제의 결과 띠(정산된 어제 결과가 있을 때만) → 작은 `뜨고 있는 밸런스` 카드(더보기 `/balanse?sort=popular`, 목록 카드 `BalanseVoteCard` 재사용. trending 1위가 오늘 게임과 같으면 2위)
    - 그 외(오늘 게임 없음·조회 실패·차단·신고): 기존 `뜨고 있는 밸런스` 큰 히어로(trending 1위) 그대로, 어제의 결과 띠는 표시 안 함
@@ -181,6 +189,8 @@
 | Method | Endpoint | 용도 |
 |---|---|---|
 | GET | `/daily-votes/today` | 오늘의 밸런스 + 어제의 결과 (서버 SSR 비로그인, 로그인 시 클라이언트에서 authApi 로 재조회 · 자정·404 시 재조회. 204 = 오늘 게임 없음) |
+| GET | `/rankings/weekly` | 이번 주 랭킹 카드 (마운트 후 1회, 로그인 시 authApi 로 내 순위 포함. 실패·빈 목록이면 카드 숨김) |
+| GET | `/rankings/weekly/last` | 지난주 입상 축하 팝업 (로그인 시 마운트 후 1회, authApi. `me` 있을 때만 팝업) |
 | GET | `/votes/trending?days=7` | 뜨고 있는 밸런스 (서버 SSR. 오늘의 밸런스 없을 때 1위 히어로, 있을 때 오늘 게임이 아닌 최상위 1개를 작은 카드로) |
 | GET | `/votes?category=ALL&sort=latest&size=3` | 올라오고 있는 밸런스 (서버 SSR) |
 
