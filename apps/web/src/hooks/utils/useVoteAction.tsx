@@ -17,9 +17,9 @@ interface Options {
   onVoted?: (response: VoteResponse, optionId: number) => void
   /** 투표 API 에러를 호출부가 직접 처리할 때 true 를 돌려준다 (false/없음 → 기본 alert) */
   onError?: (error: unknown) => boolean
-  /** GA vote 이벤트 파라미터 — 어느 화면에서 투표했는지 */
   /** 비로그인도 로그인 없이 바로 투표 (기본 true). false 면 기존 로그인 이동 */
   allowAnonymous?: boolean
+  /** GA vote 이벤트 파라미터 — 어느 화면에서 투표했는지 */
   analytics?: { source: 'detail' | 'list' | 'home'; category?: string }
 }
 
@@ -87,7 +87,16 @@ export function useVoteAction({
         setIsVoting(false)
       }
     },
-    [voteId, detailHref, onVoted, onError, allowAnonymous, analytics, isVoting, goToLogin],
+    [
+      voteId,
+      detailHref,
+      onVoted,
+      onError,
+      allowAnonymous,
+      analytics,
+      isVoting,
+      goToLogin,
+    ],
   )
 
   return { submit, isVoting }

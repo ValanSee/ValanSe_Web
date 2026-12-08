@@ -7,9 +7,9 @@
 | 화면 ID | SCR-POLL-001 |
 | 화면명 | 투표 상세 |
 | 경로 | `/poll/[id]` |
-| 인증 필요 | △ (조회는 가능, 투표/댓글/신고는 로그인 필요) |
+| 인증 필요 | △ (조회·투표는 비로그인 가능, 댓글/신고는 로그인 필요) |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-11-29 |
+| 최종 수정일 | 2026-12-08 |
 
 ## 🎯 화면 목적
 
@@ -182,11 +182,18 @@
 | 내가 신고한 댓글·대댓글 | 본문·작성자·좋아요·`⋮` 를 모두 감추고 "신고한 콘텐츠입니다" 만 노출. 원문 보기 토글 없음 (로컬 저장 기준, 기기별) |
 | 내가 신고한 투표 | 목록(홈·밸런스)에서 제외. 상세 페이지 본문은 그대로 노출 |
 
+## 🙋 비회원 투표
+
+- 비로그인도 로그인 없이 바로 투표 (`useVoteAction` `allowAnonymous` 기본 true)
+- 결과 %는 공개, 성별·나이·MBTI 통계는 잠금: 블러 placeholder + "가입하고 성별·나이·MBTI 결과 보기" → 로그인 이동 (GA `stats_unlock_click`). 통계 API 는 호출하지 않음
+- 로그인 직후 `POST /votes/anonymous/claim` 으로 비회원 투표가 회원에게 이관됨 (`SCR-OAUTH-001` 참고)
+
 ## 🔌 사용 API
 
 | Method | Endpoint | 용도 |
 |---|---|---|
-| GET | `/votes/{id}` | 상세 조회 (서버: 비로그인 SSR·metadata / 클라이언트: 로그인 기준 재조회) |
+| GET | `/votes/{id}` | 상세 조회 (서버: 비로그인 SSR·metadata / 클라이언트: 로그인 기준 재조회. 비로그인은 `X-Anon-Id` 헤더를 실어 비회원 투표 `hasVoted` 반영) |
+| POST | `/votes/{id}/vote-options/{optionId}/anonymous` | 비회원 투표 (헤더 `X-Anon-Id` = localStorage `valanse_anon_id` UUID). 같은 선택지 다시 누르면 취소, 429 → "잠시 후 다시 시도해 주세요" 토스트 |
 | GET | `/votes/{id}/comments` | 댓글 목록 (로그인 시 토큰 첨부 → 항목별 `liked`. 토큰 실패 시 비로그인 재조회) |
 | GET | `fetchBestComment` | 베스트 댓글 |
 | GET | `fetchBestVote` | 통계 |
