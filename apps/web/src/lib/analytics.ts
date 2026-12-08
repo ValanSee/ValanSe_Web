@@ -19,6 +19,8 @@ export type AnalyticsEventName =
   | 'store_review_prompt'
   /** 마이 탭 '앱 평가하기'로 스토어 리뷰 화면을 연 경우 */
   | 'store_review_open'
+  /** 비회원이 잠긴 통계의 '가입하고 결과 보기' 를 누른 경우 */
+  | 'stats_unlock_click'
 
 type AnalyticsParams = Record<string, string | number | boolean | undefined>
 
