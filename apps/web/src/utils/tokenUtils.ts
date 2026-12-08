@@ -60,6 +60,8 @@ export const clearTokens = () => {
   // 출석 시트 "오늘은 그만 보기"도 계정 단위 의도라 같이 지운다 (운세 펼침은 기기 단위라 둔다)
   try {
     localStorage.removeItem('attendanceSheetDismissed')
+    // 주간 랭킹 입상 축하 팝업 "봤음" 표시도 계정 단위라 같이 지운다
+    localStorage.removeItem('rankingRewardSeen')
   } catch {
     // 저장소를 못 다루면 무시
   }

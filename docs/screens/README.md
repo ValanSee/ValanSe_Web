@@ -41,6 +41,7 @@
 | SCR-ABOUT-001 | `/about` | ✗ | [SCR-ABOUT-001_about.md](./SCR-ABOUT-001_about.md) |
 | SCR-APP-001 | `/app` | ✗ | [SCR-APP-001_app-landing.md](./SCR-APP-001_app-landing.md) |
 | SCR-TODAY-001 | `/today` · `/today/[date]` | ✗ | [SCR-TODAY-001_today.md](./SCR-TODAY-001_today.md) |
+| SCR-RANKING-001 | `/ranking` | ✗ | [SCR-RANKING-001_ranking.md](./SCR-RANKING-001_ranking.md) |
 | SCR-EVENT-001 | `/event/[code]` | ✗ (닉네임) | [SCR-EVENT-001_event-participant.md](./SCR-EVENT-001_event-participant.md) |
 | SCR-EVENT-002 | `/event/[code]/host` | ✗ (사회자 키) | [SCR-EVENT-002_event-host.md](./SCR-EVENT-002_event-host.md) |
 | SCR-EVENT-003 | `/event/[code]/screen` | ✗ | [SCR-EVENT-003_event-screen.md](./SCR-EVENT-003_event-screen.md) |
