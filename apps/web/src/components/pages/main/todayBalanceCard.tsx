@@ -107,6 +107,7 @@ export default function TodayBalanceCard({
     voteId: data.voteId,
     // 비로그인 투표는 로그인 후 홈으로 돌아와 이 카드가 제출한다 (상세는 예전 투표자면 pending 을 버리고 오늘 참여도 못 보여 줌)
     detailHref: '/',
+    allowAnonymous: false,
     analytics: { source: 'home' },
     onVoted: (res, optionId) => {
       setSelectedId(res.voted ? optionId : null)

@@ -12,7 +12,36 @@ import { saveTokens, clearTokens } from '@/utils/tokenUtils'
 import { reissue } from '@/api/auth'
 import { logout as logoutApi } from '@/api/auth'
 import { appleLogin, login } from '@/api/auth'
+import { claimAnonymousVotes } from '@/api/votes'
+import { getAnonId } from '@/utils/anonId'
 import { AppleLoginRequest, LoginResponse } from '@/types/api/auth'
+
+const CLAIM_TIMEOUT_MS = 3000
+
+/**
+ * 비회원 투표를 회원 계정으로 이전한다. 로그인 직후 상세가 회원 기준 hasVoted 를
+ * 다시 읽으므로 loginSuccess 전에 끝나야 한다. 실패·지연은 로그인을 막지 않는다
+ */
+const claimAnonymousVotesSafely = async () => {
+  const anonId = getAnonId()
+  if (!anonId) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      claimAnonymousVotes(anonId),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('claim timeout')),
+          CLAIM_TIMEOUT_MS,
+        )
+      }),
+    ])
+  } catch (err) {
+    console.warn('비회원 투표 이전 실패', err)
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 /** 소셜 로그인 공통: 서버 로그인 응답의 토큰을 저장하고 로그인 상태로 만든다 */
 const socialLoginThunk =
@@ -21,6 +50,7 @@ const socialLoginThunk =
       dispatch(loginStart())
       const res = await request()
       saveTokens(res.accessToken, res.refreshToken) // localstorage 에 토큰 저장
+      await claimAnonymousVotesSafely()
       dispatch(loginSuccess({ userId: res.id }))
     } catch (err: unknown) {
       if (err instanceof Error) {
