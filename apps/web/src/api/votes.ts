@@ -38,6 +38,35 @@ export const voteOption = async (
   }
 }
 
+// 비회원 투표 (X-Anon-Id 헤더). 응답은 회원 투표와 동일
+export const voteOptionAnonymous = async (
+  voteId: number | string,
+  voteOptionId: number,
+  anonId: string,
+): Promise<VoteResponse> => {
+  const response = await authApi.post<VoteResponse>(
+    `/votes/${voteId}/vote-options/${voteOptionId}/anonymous`,
+    undefined,
+    { headers: { 'X-Anon-Id': anonId } },
+  )
+  if (response.data.voted) recordVoteForReview()
+  return response.data
+}
+
+// 로그인 직후 비회원 투표를 계정으로 합친다
+export const claimAnonymousVotes = async (
+  anonId: string,
+): Promise<{ claimed: number; merged: number; dropped: number }> => {
+  const response = await authApi.post<{
+    claimed: number
+    merged: number
+    dropped: number
+  }>('/votes/anonymous/claim', undefined, {
+    headers: { 'X-Anon-Id': anonId },
+  })
+  return response.data
+}
+
 // 선택지 이미지 파트 이름 규칙(백엔드 imageKey와 매칭): option-a-image, option-b-image ...
 const optionImageKey = (index: number) =>
   `option-${String.fromCharCode(97 + index)}-image`
