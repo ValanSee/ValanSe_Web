@@ -9,6 +9,7 @@
 | 경로 | `/oauth/apple/redirect` |
 | 인증 필요 | ✗ (인증을 만들어내는 화면) |
 | 작성일 | 2026-11-02 |
+| 최종 수정일 | 2026-12-08 |
 
 ## 🎯 화면 목적
 
@@ -30,7 +31,7 @@
 **처리 흐름**
 
 1. sessionStorage `apple-login-pending` 에서 인증 값(identityToken · authorizationCode · redirectUri? · name?)을 꺼내고 바로 삭제 (URL 에 토큰을 싣지 않음)
-2. `appleLoginThunk` → `POST /auth/apple/login` → 토큰 저장
+2. `appleLoginThunk` → `POST /auth/apple/login` → 토큰 저장 (이후 비회원 투표 claim 포함 — `SCR-OAUTH-001` 처리 흐름 2 참고)
 3. 이후는 카카오 콜백과 동일 (`SCR-OAUTH-001` 처리 흐름 3~4, 공통 컴포넌트 `oauthRedirect.tsx`)
 
 **사용자 액션**: 없음 (자동)

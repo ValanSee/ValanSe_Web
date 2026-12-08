@@ -1,7 +1,9 @@
+// 서버 비회원 투표용 ID(순수 UUID). 분석용 기기 ID(`anon-` 접두)는 anonymousId.ts — 서로 바꿔 쓰지 말 것
 import { getAccessToken } from '@/utils/tokenUtils'
 
 const ANON_ID_KEY = 'valanse_anon_id'
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** 서버는 UUID 형식이 아니면 400 → 손상·변조된 값은 없는 것으로 취급 */
 const isValidAnonId = (v: string | null): v is string =>
