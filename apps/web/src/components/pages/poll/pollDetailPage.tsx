@@ -100,6 +100,11 @@ function PollDetailContent({
   const [detailSynced, setDetailSynced] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
   const [showStats, setShowStats] = useState(false)
+  // 토큰은 localStorage 라 서버·첫 렌더는 false(잠그지 않음) → 마운트 뒤 effect 에서 확정 (hydration 일치)
+  const [statsLocked, setStatsLocked] = useState(false)
+  useEffect(() => {
+    setStatsLocked(!getAccessToken())
+  }, [data?.hasVoted])
   // 통계 차트용 선택지. 참조가 바뀌면 차트가 재조회하므로 memo
   const statOptions = useMemo(
     () =>
@@ -352,6 +357,8 @@ function PollDetailContent({
                 options={statOptions}
                 showStats={showStats}
                 setShowStatsAction={setShowStats}
+                locked={statsLocked}
+                loginHref={postLoginReturnPath}
               />
             )}
             {/* 투표 직후가 공유 의향이 가장 높은 순간 → 결과 아래 공유 유도 */}
