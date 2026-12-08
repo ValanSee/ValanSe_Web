@@ -1,3 +1,4 @@
+// 분석용 기기 ID(`anon-` 접두). 서버 비회원 투표용 순수 UUID 는 anonId.ts — 서로 바꿔 쓰지 말 것
 const STORAGE_KEY = 'valanse_anonymous_id'
 
 function generate(): string {
