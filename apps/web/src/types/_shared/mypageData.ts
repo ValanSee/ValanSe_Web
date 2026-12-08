@@ -3,7 +3,8 @@ export type MypageData = {
   kakaoname: string
   email: string
   nickname: string
-  gender: string
-  age: string
-  mbti: string
+  /** 성별·나이·MBTI 는 선택 입력이라 비어 있으면 null */
+  gender: string | null
+  age: string | null
+  mbti: string | null
 }

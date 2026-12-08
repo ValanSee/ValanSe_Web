@@ -8,7 +8,7 @@ const AGE_VALUES = [
   'TEN',
   'TWENTY',
   'THIRTY',
-  'OVER_FOURTY',
+  'OVER_FORTY',
 ] as const satisfies readonly Age[]
 
 const MBTI_VALUES = [
@@ -34,6 +34,7 @@ const MBTI_VALUES = [
  * 온보딩 폼의 입력값 스키마.
  * - 서버 enum 값을 그대로 폼 값으로 사용한다(라벨은 표시용 매핑).
  * - role/mbtiIe/mbtiTf 같은 파생 값은 제출 시점에 변환한다(스키마에 두지 않음).
+ * - 닉네임만 필수이고, 선택하지 않은 값은 제출 시 null 로 보낸다.
  */
 export const onboardingSchema = z.object({
   nickname: z.string().trim().min(1, '닉네임을 입력해주세요'),
@@ -42,15 +43,10 @@ export const onboardingSchema = z.object({
   nicknameVerified: z.boolean().refine((v) => v === true, {
     message: '닉네임 중복 확인을 해주세요',
   }),
-  gender: z.enum(GENDER_VALUES, {
-    errorMap: () => ({ message: '성별을 선택해주세요' }),
-  }),
-  age: z.enum(AGE_VALUES, {
-    errorMap: () => ({ message: '나이를 선택해주세요' }),
-  }),
-  mbti: z.enum(MBTI_VALUES, {
-    errorMap: () => ({ message: 'MBTI를 선택해주세요' }),
-  }),
+  // 성별·나이·MBTI 는 선택 입력 (App Store 5.1.1(v): 핵심 기능에 필요 없는 개인정보를 필수로 받지 않음)
+  gender: z.enum(GENDER_VALUES).optional(),
+  age: z.enum(AGE_VALUES).optional(),
+  mbti: z.enum(MBTI_VALUES).optional(),
 })
 
 export type OnboardingFormValues = z.infer<typeof onboardingSchema>
