@@ -25,16 +25,28 @@ import { isAppWebView } from '@/lib/analytics'
 import { openStoreReview } from '@/utils/storeReview'
 import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 
-const parseGender = (g: string) =>
-  g === 'MALE' ? '남성' : g === 'FEMALE' ? '여성' : '기타'
+const GENDER_LABEL: Record<string, string> = { MALE: '남성', FEMALE: '여성' }
 
-const parseAge = (a: string) =>
-  ({
-    TEN: '10대',
-    TWENTY: '20대',
-    THIRTY: '30대',
-    OVER_FOURTY: '40대',
-  })[a as string] ?? '기타'
+const AGE_LABEL: Record<string, string> = {
+  TEN: '10대',
+  TWENTY: '20대',
+  THIRTY: '30대',
+  OVER_FORTY: '40대',
+}
+
+/** 성별·나이·MBTI 는 선택 입력이라 입력한 것만 이어 붙인다 */
+const profileSummary = (p: {
+  gender: string | null
+  age: string | null
+  mbti: string | null
+}) =>
+  [
+    p.gender ? GENDER_LABEL[p.gender] : null,
+    p.age ? AGE_LABEL[p.age] : null,
+    p.mbti,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 function MyPage() {
   const router = useRouter()
@@ -115,10 +127,11 @@ function MyPage() {
           <p className="typo-heading-05 text-foreground">
             {mypageData.nickname}
           </p>
-          <p className="typo-body-c-01 text-brand-gray-100">
-            {parseGender(mypageData.gender)} · {parseAge(mypageData.age)} ·{' '}
-            {mypageData.mbti}
-          </p>
+          {profileSummary(mypageData) && (
+            <p className="typo-body-c-01 text-brand-gray-100">
+              {profileSummary(mypageData)}
+            </p>
+          )}
         </div>
         <Link
           href="/my/edit"
