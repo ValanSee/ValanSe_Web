@@ -44,9 +44,11 @@ export const onboardingSchema = z.object({
     message: '닉네임 중복 확인을 해주세요',
   }),
   // 성별·나이·MBTI 는 선택 입력 (App Store 5.1.1(v): 핵심 기능에 필요 없는 개인정보를 필수로 받지 않음)
-  gender: z.enum(GENDER_VALUES).optional(),
-  age: z.enum(AGE_VALUES).optional(),
-  mbti: z.enum(MBTI_VALUES).optional(),
+  // 성별·나이 버튼은 숨은 라디오 입력에 연결돼 있어, 아무것도 고르지 않으면 값이 undefined 가 아니라 null 이다.
+  // .optional() 만 두면 null 에서 검증이 실패해 가입 버튼이 비활성으로 남는다 (12-09 App Store 재반려 원인) → nullish 로 둘 다 허용
+  gender: z.enum(GENDER_VALUES).nullish(),
+  age: z.enum(AGE_VALUES).nullish(),
+  mbti: z.enum(MBTI_VALUES).nullish(),
 })
 
 export type OnboardingFormValues = z.infer<typeof onboardingSchema>
