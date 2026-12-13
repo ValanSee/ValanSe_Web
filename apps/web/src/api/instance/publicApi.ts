@@ -1,8 +1,4 @@
-import axios from 'axios'
+// 단일 출처: packages/api/src/client.ts (웹 설정은 ./setup)
+import './setup'
 
-export const publicApi = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-})
+export { publicApi } from '@valanse/api'

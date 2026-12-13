@@ -1,7 +1,2 @@
-export interface MauResponse {
-  yearMonth: string
-  anonymousMau: number
-  loginMau: number
-  withdrawnMau: number
-  totalMau: number
-}
+// 단일 출처: packages/api/src/types/admin/analytics.ts
+export * from '@valanse/api/types/admin/analytics'

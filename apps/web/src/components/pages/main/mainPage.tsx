@@ -89,6 +89,7 @@ const toVoteCardData = (item: TrendingVoteItem): Vote => ({
   // trending 응답에는 작성자 ID 가 없음 (카드에서 쓰지 않음)
   member_id: 0,
   nickname: item.createdBy,
+  isBot: item.isBot,
   member_title: item.creatorTitle,
   created_at: item.createdAt,
   total_vote_count: item.totalParticipants,
