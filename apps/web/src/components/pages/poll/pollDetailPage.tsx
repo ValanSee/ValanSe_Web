@@ -14,7 +14,7 @@ import {
   useSearchParams,
 } from 'next/navigation'
 import { authApi } from '@/api/instance/authApi'
-import PollCard from '@/components/pages/poll/pollCard'
+import PollCard, { type VoteChangeResult } from '@/components/pages/poll/pollCard'
 import PreviewCommentCard from '@/components/pages/poll/Comment/previewCommentCard'
 import CommentDetail from '@/components/pages/poll/Comment/commentDetail'
 import CommentInput from '@/components/pages/poll/Comment/commentInput'
@@ -46,6 +46,11 @@ import type {
 import { cn } from '@/lib/utils'
 import { DESKTOP_PAGE_COLUMN, DESKTOP_PAGE_WIDE } from '@/constants/layout'
 import { getCategoryMeta } from '@/constants/category'
+import {
+  myPickLine,
+  mySharePickText,
+  withFromParam,
+} from '@/utils/shareCompare'
 
 interface PollDetailPageProps {
   /** 서버에서 비로그인으로 조회한 상세. 실패 시 null → 기존처럼 클라이언트에서 조회 */
@@ -115,6 +120,29 @@ function PollDetailContent({
     [data?.options],
   )
   const router = useRouter()
+
+  // 투표·취소 결과를 부모 데이터에 반영 (결과 차트 · 내 선택 · 공유 문구용)
+  const handleVoteChange = useCallback((result: VoteChangeResult) => {
+    setData((prev) => {
+      if (!prev) return prev
+      const counts = new Map(
+        result.optionCounts.map((o) => [o.optionId, o.voteCount]),
+      )
+      return {
+        ...prev,
+        hasVoted: result.voted,
+        votedOptionLabel: result.voted
+          ? (prev.options.find((o) => o.optionId === result.votedOptionId)
+              ?.label ?? null)
+          : null,
+        totalVoteCount: result.totalVoteCount,
+        options: prev.options.map((o) => ({
+          ...o,
+          voteCount: counts.get(o.optionId) ?? o.voteCount,
+        })),
+      }
+    })
+  }, [])
 
   // 본인 게시글 여부 파악을 위한 profile 조회
   const profile = useAppSelector((state) => state.member.profile)
@@ -264,11 +292,30 @@ function PollDetailContent({
     title: data.title,
     text: `${data.title} — ${versus}, 너라면 뭐 골라?`,
   }
+  // 투표한 상태면 내 선택을 담아 공유 (받은 사람이 투표 후 비교)
+  const myPickOption = data.hasVoted
+    ? data.options.find((o) => o.label === data.votedOptionLabel)
+    : undefined
+  const myPickContent = myPickOption?.content.trim()
+  const pickShareData =
+    myPickOption && myPickContent && data.votedOptionLabel
+      ? {
+          ...shareData,
+          url: withFromParam(shareData.url, data.votedOptionLabel),
+          text: mySharePickText(
+            myPickContent,
+            myPickOption.voteCount,
+            data.totalVoteCount,
+          ),
+        }
+      : null
+  const hasPick = pickShareData !== null
+  const activeShareData = pickShareData ?? shareData
   const headerActions = (
     <div className="flex items-center gap-ds-3">
       <ShareButton
-        {...shareData}
-        analytics={{ voteId: data.voteId, location: 'header' }}
+        {...activeShareData}
+        analytics={{ voteId: data.voteId, location: 'header', hasPick }}
       />
       {moreMenu}
     </div>
@@ -328,11 +375,7 @@ function PollDetailContent({
                 ready={synced}
                 pendingVoteReady={detailSynced}
                 // 투표 후 결과 차트(VoteChart) 노출을 위해 부모 데이터도 갱신
-                onVoteChange={(voted) =>
-                  setData((prev) =>
-                    prev ? { ...prev, hasVoted: voted } : prev,
-                  )
-                }
+                onVoteChange={handleVoteChange}
                 voteId={data.voteId}
                 category={data.category}
                 createdBy={data.creatorNickname}
@@ -362,6 +405,16 @@ function PollDetailContent({
               />
             )}
             {/* 투표 직후가 공유 의향이 가장 높은 순간 → 결과 아래 공유 유도 */}
+            {myPickOption && myPickContent && data.votedOptionLabel && (
+              <p className="typo-label-01 mt-4 text-center text-brand-gray-200">
+                {myPickLine(
+                  data.votedOptionLabel,
+                  myPickContent,
+                  myPickOption.voteCount,
+                  data.totalVoteCount,
+                )}
+              </p>
+            )}
             {data && data.hasVoted && (
               <Button
                 variant="secondary"
@@ -372,8 +425,12 @@ function PollDetailContent({
                 }
                 onClick={() =>
                   shareLink({
-                    ...shareData,
-                    analytics: { voteId: data.voteId, location: 'post_vote' },
+                    ...activeShareData,
+                    analytics: {
+                      voteId: data.voteId,
+                      location: 'post_vote',
+                      hasPick,
+                    },
                   })
                 }
               >
