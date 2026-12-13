@@ -22,7 +22,7 @@
 - 내 이력(`/my/created`, `/my/voted`)
 - 외부 공유 링크: Android 는 앱 설치 시 앱으로 열림(App Links). 카톡 인앱 브라우저는 `intent://` 로 앱 열기 1회 시도, 앱 없으면 같은 페이지 웹 (`app/layout.tsx` `KAKAO_OPEN_APP_SCRIPT`)
 - 외부 공유 링크 (헤더 공유 버튼으로 공유된 `/poll/{id}`)
-- 친구 선택이 담긴 공유 링크 `/poll/{id}?from=A|B` (투표 후 공유 시 생성). `from` 은 대문자 `A`/`B` 이고 해당 라벨 선택지가 있을 때만 유효, 그 외·중복(`from=A&from=B` 는 첫 값)은 무시. canonical·메타데이터는 쿼리 없는 주소 그대로. 로그인 왕복 시 복귀 경로(`buildCurrentReturnPath`)가 쿼리를 보존해 `from` 유지
+- 친구 선택이 담긴 공유 링크 `/poll/{id}?from=A|B|C|D` (투표 후 공유 시 생성). `from` 은 대문자 `A`~`D` 중 하나이고 해당 라벨 선택지가 그 투표에 있을 때만 유효, 그 외·중복(`from=A&from=B` 는 첫 값)은 무시. canonical·메타데이터는 쿼리 없는 주소 그대로. 로그인 왕복 시 복귀 경로(`buildCurrentReturnPath`)가 쿼리를 보존해 `from` 유지
 
 ## 🖥️ 렌더링 (SEO)
 

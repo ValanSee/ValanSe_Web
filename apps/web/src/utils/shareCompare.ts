@@ -1,11 +1,16 @@
-export type PickLabel = 'A' | 'B'
+export type PickLabel = 'A' | 'B' | 'C' | 'D'
 
-/** 쿼리 `from` 값이 정확히 'A'/'B' 이고 해당 라벨 선택지가 있을 때만 반환 */
+const PICK_LABELS: readonly string[] = ['A', 'B', 'C', 'D']
+
+const isPickLabel = (v: string | null): v is PickLabel =>
+  v !== null && PICK_LABELS.includes(v)
+
+/** 쿼리 `from` 값이 정확히 대문자 'A'~'D' 중 하나이고 해당 라벨 선택지가 있을 때만 반환 */
 export const parseFromLabel = (
   raw: string | null,
   labels: string[],
 ): PickLabel | null => {
-  if ((raw === 'A' || raw === 'B') && labels.includes(raw)) return raw
+  if (isPickLabel(raw) && labels.includes(raw)) return raw
   return null
 }
 
@@ -68,9 +73,9 @@ export const compareMatch = (
   return from === mine ? 'same' : 'diff'
 }
 
-/** 공유 URL에 `from` 쿼리를 설정 (기존 쿼리 보존). 라벨이 A/B 가 아니거나 URL이 잘못되면 그대로 반환 */
+/** 공유 URL에 `from` 쿼리를 설정 (기존 쿼리 보존). 라벨이 A~D 가 아니거나 URL이 잘못되면 그대로 반환 */
 export const withFromParam = (url: string, label: string | null): string => {
-  if (label !== 'A' && label !== 'B') return url
+  if (!isPickLabel(label)) return url
   try {
     const u = new URL(url)
     u.searchParams.set('from', label)
