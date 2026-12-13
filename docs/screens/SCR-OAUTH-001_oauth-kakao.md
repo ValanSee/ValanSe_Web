@@ -44,7 +44,7 @@
 
 > 처리 흐름(2~4)은 Apple 콜백(`SCR-OAUTH-002`)과 공통 컴포넌트 `components/pages/oauth/_shared/oauthRedirect.tsx` 로 공유한다.
 >
-> (2026-12-13) 테스트 서버 전용 콜백 `/oauth/test/redirect` 도 같은 컴포넌트를 쓴다 — `code` 대신 `NEXT_PUBLIC_TEST_LOGIN_KEY` 로 `testLoginThunk`(`POST /auth/test/login`)를 호출하고, 키가 없는 배포(운영)에서는 `code` 없음과 같이 `/entry` 로 돌려보낸다.
+> (2026-12-13) 테스트 서버 전용 콜백 `/oauth/test/redirect` 도 같은 컴포넌트를 쓴다 — `code` 대신 `testLoginThunk`(`POST /api/test-login` → 서버가 비밀 키로 백엔드 `/auth/test/login` 호출)를 쓰고, `NEXT_PUBLIC_TEST_LOGIN_ENABLED` 가 없는 배포(운영)에서는 `code` 없음과 같이 `/entry` 로 돌려보낸다.
 
 ## ⚠️ 예외 상황
 

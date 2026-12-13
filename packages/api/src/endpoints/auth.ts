@@ -26,19 +26,6 @@ export const appleLogin = async (request: AppleLoginRequest) => {
   return response.data
 }
 
-/**
- * 테스트 서버 전용 로그인 — 서버에 auth.test-login.enabled 가 켜진 환경(dev)에만 엔드포인트가 있다.
- * 응답은 카카오 · Apple 로그인과 같다.
- */
-export const testLogin = async (key: string) => {
-  const response = await publicApi.post<LoginResponse>(
-    '/auth/test/login',
-    undefined,
-    { headers: { 'X-Test-Login-Key': key } },
-  )
-  return response.data
-}
-
 export const logout = async () => {
   try {
     await authApi.post('/auth/logout')

@@ -2,15 +2,16 @@
 
 import { useSearchParams } from 'next/navigation'
 import { safeRedirectPath } from '@/utils/authRedirect'
+import { isTestLoginEnabled } from '@/api/testLogin'
 
 /**
- * 테스트 서버 전용 로그인 버튼 — NEXT_PUBLIC_TEST_LOGIN_KEY 가 설정된 배포(develop)에서만 보인다.
- * 카카오 없이 서버의 고정 테스트 회원으로 로그인한다 (서버 POST /auth/test/login, dev 에서만 켜짐).
+ * 테스트 서버 전용 로그인 버튼 — NEXT_PUBLIC_TEST_LOGIN_ENABLED=true 인 배포(develop)에서만 보인다.
+ * 카카오 없이 서버의 고정 테스트 회원으로 로그인한다. 비밀 키는 /api/test-login 이 서버에서만 붙인다.
  */
 function TestLoginButton() {
   const searchParams = useSearchParams()
 
-  if (!process.env.NEXT_PUBLIC_TEST_LOGIN_KEY) return null
+  if (!isTestLoginEnabled()) return null
 
   const safeReturn = safeRedirectPath(searchParams.get('redirect'))
   const href = `/oauth/test/redirect${safeReturn ? `?state=${encodeURIComponent(safeReturn)}` : ''}`

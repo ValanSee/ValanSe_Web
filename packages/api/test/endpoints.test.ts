@@ -18,7 +18,6 @@ import { fetchMyComments } from '../src/endpoints/myComments'
 import { runContentSeed } from '../src/endpoints/admin/contentSeed'
 import { fetchReportedTargets } from '../src/endpoints/admin/reports'
 import { unwrapList } from '../src/utils/pagedResponse'
-import { testLogin } from '../src/endpoints/auth'
 
 let authMock: MockAdapter
 let publicMock: MockAdapter
@@ -143,26 +142,6 @@ describe('공개 조회', () => {
       .replyOnce(200, { comments: [{ id: 2 }], hasNext: false })
     await expect(fetchMyComments()).resolves.toEqual([{ id: 1 }])
     await expect(fetchMyComments()).resolves.toEqual([{ id: 2 }])
-  })
-})
-
-describe('테스트 로그인 (테스트 서버 전용)', () => {
-  it('testLogin: X-Test-Login-Key 헤더로 보내고 토큰 없이 공개 요청한다', async () => {
-    token = 'OLD'
-    publicMock.onPost('/auth/test/login').reply((cfg) => [
-      cfg.headers?.['X-Test-Login-Key'] === 'k1' ? 200 : 401,
-      {
-        id: 9,
-        accessToken: 'A',
-        refreshToken: 'R',
-        auth: cfg.headers?.Authorization ?? null,
-      },
-    ])
-    await expect(testLogin('k1')).resolves.toMatchObject({
-      id: 9,
-      accessToken: 'A',
-      auth: null,
-    })
   })
 })
 

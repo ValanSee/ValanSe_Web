@@ -29,7 +29,7 @@
 3. **서비스 소개 카피**
 4. **카카오 로그인 버튼** (KakaoLoginButton) — 위에 "⚡ 30초면 회원가입 완료!" 말풍선 (꼬리가 버튼을 가리킴)
 5. **Apple 로그인 버튼** (AppleLoginButton) — 카카오 버튼과 같은 크기의 검은 버튼. Android 앱 WebView 에서는 숨김
-6. **테스트 계정으로 로그인 버튼** (TestLoginButton, 테스트 서버 전용) — `NEXT_PUBLIC_TEST_LOGIN_KEY` 가 설정된 배포(develop)에서만 보이는 점선 버튼. 운영에는 키가 없어 렌더하지 않음
+6. **테스트 계정으로 로그인 버튼** (TestLoginButton, 테스트 서버 전용) — `NEXT_PUBLIC_TEST_LOGIN_ENABLED=true` 인 배포(develop)에서만 보이는 점선 버튼. 운영에는 플래그가 없어 렌더하지 않음
 7. **로그인 없이 둘러보기** 링크 → `/`
 
 ### PC 레이아웃 (`lg` ≥ 1024px)
@@ -69,7 +69,8 @@
 
 **표시 조건**
 
-- `NEXT_PUBLIC_TEST_LOGIN_KEY` 가 있는 배포에서만 렌더 (develop 테스트 서버). 운영 · 로컬 기본값은 키가 없어 숨김
+- `NEXT_PUBLIC_TEST_LOGIN_ENABLED=true` 인 배포에서만 렌더 (develop 테스트 서버). 운영 · 로컬 기본값은 숨김
+- 비밀 키는 서버 전용 환경 변수 `TEST_LOGIN_KEY` 에만 있고, `POST /api/test-login`(Next Route Handler)이 서버에서 키를 붙여 백엔드를 대신 부른다 → 키가 브라우저 번들에 노출되지 않음
 - 서버도 `auth.test-login.enabled=true` 인 dev 에서만 엔드포인트가 있어, 키가 새도 운영에서는 로그인되지 않음
 
 **사용자 액션**
@@ -117,7 +118,7 @@
 |---|---|---|
 | (OAuth) | Kakao authorize | 카카오 인가 |
 | (OAuth) | Apple JS `AppleID.auth.signIn` / iOS `ASAuthorization` | Apple 인증 |
-| POST | `/auth/test/login` (헤더 `X-Test-Login-Key`) | 테스트 서버 전용 로그인 (콜백 화면에서 호출) |
+| POST | `/api/test-login` → 백엔드 `/auth/test/login` (헤더 `X-Test-Login-Key`, 서버에서만) | 테스트 서버 전용 로그인 (콜백 화면에서 호출) |
 
 ## 📎 관련 문서
 
