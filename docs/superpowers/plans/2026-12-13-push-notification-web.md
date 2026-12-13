@@ -10,7 +10,7 @@
 ## Global Constraints
 - `__NATIVE_PUSH__`가 없으면(웹 브라우저, 구버전 앱) 알림 관련 UI·호출 모두 없음. `MIN_SUPPORTED_APP_VERSION`(23)은 바꾸지 않는다.
 - 토큰은 `localStorage['valanse:push-token']`에 보관(설정 API 호출용).
-- 등록 호출 시점: 앱 `token` 이벤트 수신 시, 로그인 직후. 해제(`DELETE /push/devices/member`) 시점: `authSlice`의 `logout` 액션이 디스패치될 때(직접 로그아웃 `authThunks`와 갱신 실패 `authApi` 3곳 모두 이 액션을 거친다) — 리스너 미들웨어나 store 구독으로 한 곳에서 처리.
+- 등록 호출 시점: 앱 `token` 이벤트 수신 시, 로그인 직후. 해제(`DELETE /push/devices/member`) 시점: `authSlice`의 `logout` 액션이 디스패치될 때(직접 로그아웃 `authThunks`와 갱신 실패 `authApi` 3곳 모두 이 액션을 거친다) — 리스너 미들웨어나 store 구독으로 한 곳에서 처리. **해제 호출은 Authorization 헤더 없이(publicApi) 보낸다**: 서버 JwtTokenFilter가 만료된 access token을 401로 끊기 때문(서버 Ruling R11). W2 테스트 `해제_호출에는_Authorization_헤더가_없다`.
 - 매일 알림 안내 바텀시트 문구: 제목 `매일 저녁 8시에 오늘의 밸런스 알려드릴까요?`, 설명 `출석 기록도 이어갈 수 있어요. 언제든 알림 설정에서 끌 수 있어요.`, 버튼 `받기` / `나중에`. 노출: 이 앱 버전에서 첫 투표가 반영된 직후(`api/votes.ts`의 `recordVoteForReview` 호출 지점과 오늘의 밸런스·비회원 투표 반영 지점), 매일 알림이 이미 켜져 있으면 안 띄움. `나중에` → 7일 뒤 다시, 최대 3회. 키: `valanse:push-daily-prompt` `{count, lastAt}`.
 - 댓글 권한 안내 문구: 제목 `댓글이 달리면 알려드릴까요?`, 버튼 `받기` / `나중에`. 노출: 로그인 회원이 이 버전에서 처음 글이나 댓글을 쓴 직후, 운영체제 권한이 `granted`가 아닐 때만, 한 번. 키 `valanse:push-comment-prompt`.
 - `받기`: 매일 안내는 `PUT /push/settings {daily:true}` 후 앱에 권한 요청. 댓글 안내는 앱에 권한 요청만(설정은 기본 켜짐).
