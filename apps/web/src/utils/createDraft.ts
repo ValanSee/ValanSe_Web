@@ -1,7 +1,7 @@
 import { CATEGORIES } from '@/constants/category'
 import type { VoteCategory } from '@/types/_shared/vote'
 
-// 글쓰기 폼 임시저장 (localStorage). 로그아웃 시 tokenUtils.clearTokens 가 같은 키를 문자열로 지운다.
+// 글쓰기 폼 임시저장 (localStorage). 직접 로그아웃·탈퇴 때만 authThunks 에서 지운다 (세션 만료 재로그인 때는 살림).
 export const CREATE_DRAFT_KEY = 'valanse:create-draft'
 
 export type CreateDraft = {
