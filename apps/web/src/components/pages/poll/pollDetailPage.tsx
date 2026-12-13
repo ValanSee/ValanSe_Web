@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -14,7 +15,10 @@ import {
   useSearchParams,
 } from 'next/navigation'
 import { authApi } from '@/api/instance/authApi'
-import PollCard from '@/components/pages/poll/pollCard'
+import FriendCompare from '@/components/pages/poll/friendCompare'
+import PollCard, {
+  type VoteChangeResult,
+} from '@/components/pages/poll/pollCard'
 import PreviewCommentCard from '@/components/pages/poll/Comment/previewCommentCard'
 import CommentDetail from '@/components/pages/poll/Comment/commentDetail'
 import CommentInput from '@/components/pages/poll/Comment/commentInput'
@@ -38,6 +42,7 @@ import { useReportAction } from '@/hooks/utils/useReportAction'
 import { useBlockAction } from '@/hooks/utils/useBlockAction'
 import { buildCurrentReturnPath } from '@/utils/authRedirect'
 import { getAccessToken } from '@/utils/tokenUtils'
+import { anonHeaders } from '@/utils/anonId'
 import type {
   PollCommentsInitial,
   PollDetail,
@@ -45,6 +50,14 @@ import type {
 import { cn } from '@/lib/utils'
 import { DESKTOP_PAGE_COLUMN, DESKTOP_PAGE_WIDE } from '@/constants/layout'
 import { getCategoryMeta } from '@/constants/category'
+import {
+  compareMatch,
+  myPickLine,
+  mySharePickText,
+  parseFromLabel,
+  withFromParam,
+} from '@/utils/shareCompare'
+import { trackEvent } from '@/lib/analytics'
 
 interface PollDetailPageProps {
   /** 서버에서 비로그인으로 조회한 상세. 실패 시 null → 기존처럼 클라이언트에서 조회 */
@@ -99,6 +112,11 @@ function PollDetailContent({
   const [detailSynced, setDetailSynced] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
   const [showStats, setShowStats] = useState(false)
+  // 토큰은 localStorage 라 서버·첫 렌더는 false(잠그지 않음) → 마운트 뒤 effect 에서 확정 (hydration 일치)
+  const [statsLocked, setStatsLocked] = useState(false)
+  useEffect(() => {
+    setStatsLocked(!getAccessToken())
+  }, [data?.hasVoted])
   // 통계 차트용 선택지. 참조가 바뀌면 차트가 재조회하므로 memo
   const statOptions = useMemo(
     () =>
@@ -109,6 +127,69 @@ function PollDetailContent({
     [data?.options],
   )
   const router = useRouter()
+
+  // 공유 링크의 친구 선택(?from=A~D). 선택지 라벨에 없으면 null
+  const from = parseFromLabel(
+    searchParams.get('from'),
+    (data?.options ?? []).map((o) => o.label),
+  )
+  // handleVoteChange 를 안정적으로 유지하면서 최신 from·선택지를 읽기 위한 ref
+  const compareRef = useRef({ from, options: data?.options ?? [] })
+  useEffect(() => {
+    compareRef.current = { from, options: data?.options ?? [] }
+  })
+  // 공유 링크 도착 이벤트는 마운트당 1번
+  const landingTracked = useRef(false)
+  // 비교 이벤트도 마운트당 1번 (취소 후 재투표·A→B 전환 중복 방지)
+  const compareTracked = useRef(false)
+  const voteIdForLanding = data?.voteId
+  useEffect(() => {
+    if (landingTracked.current || !from || voteIdForLanding === undefined)
+      return
+    landingTracked.current = true
+    trackEvent('share_landing', { vote_id: voteIdForLanding, from })
+  }, [from, voteIdForLanding])
+
+  // 투표·취소 결과를 부모 데이터에 반영 (결과 차트 · 내 선택 · 공유 문구용)
+  const handleVoteChange = useCallback(
+    (result: VoteChangeResult) => {
+      // 이 페이지에서 투표가 성사된 순간만 비교 이벤트 (취소·이미 투표한 채 진입은 제외)
+      const { from: friendPick, options } = compareRef.current
+      if (result.voted && friendPick) {
+        const mine =
+          options.find((o) => o.optionId === result.votedOptionId)?.label ??
+          null
+        const match = compareMatch(friendPick, mine)
+        if (match && !compareTracked.current) {
+          compareTracked.current = true
+          trackEvent('share_compare', {
+            vote_id: id ? Number(id) : undefined,
+            match,
+          })
+        }
+      }
+      setData((prev) => {
+        if (!prev) return prev
+        const counts = new Map(
+          result.optionCounts.map((o) => [o.optionId, o.voteCount]),
+        )
+        return {
+          ...prev,
+          hasVoted: result.voted,
+          votedOptionLabel: result.voted
+            ? (prev.options.find((o) => o.optionId === result.votedOptionId)
+                ?.label ?? null)
+            : null,
+          totalVoteCount: result.totalVoteCount,
+          options: prev.options.map((o) => ({
+            ...o,
+            voteCount: counts.get(o.optionId) ?? o.voteCount,
+          })),
+        }
+      })
+    },
+    [id],
+  )
 
   // 본인 게시글 여부 파악을 위한 profile 조회
   const profile = useAppSelector((state) => state.member.profile)
@@ -144,7 +225,7 @@ function PollDetailContent({
 
       // 댓글 실패가 상세 응답까지 버리지 않도록 분리
       const [detailRes, bestRes, commentsRes] = await Promise.allSettled([
-        authApi.get<PollDetail>(`/votes/${id}`),
+        authApi.get<PollDetail>(`/votes/${id}`, { headers: anonHeaders() }),
         fetchBestComment(id),
         fetchComments(id),
       ])
@@ -258,11 +339,31 @@ function PollDetailContent({
     title: data.title,
     text: `${data.title} — ${versus}, 너라면 뭐 골라?`,
   }
+  // 투표한 상태면 내 선택을 담아 공유 (받은 사람이 투표 후 비교)
+  const myPickOption = data.hasVoted
+    ? data.options.find((o) => o.label === data.votedOptionLabel)
+    : undefined
+  const myPickContent = myPickOption?.content.trim()
+  const pickShareData =
+    myPickOption && myPickContent && data.votedOptionLabel
+      ? {
+          ...shareData,
+          url: withFromParam(shareData.url, data.votedOptionLabel),
+          text: mySharePickText(
+            myPickContent,
+            myPickOption.voteCount,
+            data.totalVoteCount,
+          ),
+        }
+      : null
+  // URL 에 from 이 실제로 실린 경우에만 true (A~D 외 라벨이면 from 이 빠짐)
+  const hasPick = pickShareData !== null && pickShareData.url !== shareData.url
+  const activeShareData = pickShareData ?? shareData
   const headerActions = (
     <div className="flex items-center gap-ds-3">
       <ShareButton
-        {...shareData}
-        analytics={{ voteId: data.voteId, location: 'header' }}
+        {...activeShareData}
+        analytics={{ voteId: data.voteId, location: 'header', hasPick }}
       />
       {moreMenu}
     </div>
@@ -315,6 +416,14 @@ function PollDetailContent({
       <div className="lg:flex lg:items-start lg:gap-ds-8">
         <div className="flex min-w-0 flex-col lg:flex-1 lg:gap-ds-4">
           <div className="mx-auto w-full min-w-0 max-w-xl p-4 pb-24 lg:max-w-none lg:p-0">
+            {data && !data.hasVoted && (
+              <FriendCompare
+                from={from}
+                myLabel={null}
+                hasVoted={false}
+                options={statOptions}
+              />
+            )}
             {data && (
               <PollCard
                 // 재조회 후 hasVoted·득표 수로 내부 state 를 다시 초기화
@@ -322,11 +431,7 @@ function PollDetailContent({
                 ready={synced}
                 pendingVoteReady={detailSynced}
                 // 투표 후 결과 차트(VoteChart) 노출을 위해 부모 데이터도 갱신
-                onVoteChange={(voted) =>
-                  setData((prev) =>
-                    prev ? { ...prev, hasVoted: voted } : prev,
-                  )
-                }
+                onVoteChange={handleVoteChange}
                 voteId={data.voteId}
                 category={data.category}
                 createdBy={data.creatorNickname}
@@ -351,9 +456,29 @@ function PollDetailContent({
                 options={statOptions}
                 showStats={showStats}
                 setShowStatsAction={setShowStats}
+                locked={statsLocked}
+                loginHref={postLoginReturnPath}
+              />
+            )}
+            {data && data.hasVoted && (
+              <FriendCompare
+                from={from}
+                myLabel={data.votedOptionLabel}
+                hasVoted
+                options={statOptions}
               />
             )}
             {/* 투표 직후가 공유 의향이 가장 높은 순간 → 결과 아래 공유 유도 */}
+            {myPickOption && myPickContent && data.votedOptionLabel && (
+              <p className="typo-label-01 mt-4 text-center text-brand-gray-200">
+                {myPickLine(
+                  data.votedOptionLabel,
+                  myPickContent,
+                  myPickOption.voteCount,
+                  data.totalVoteCount,
+                )}
+              </p>
+            )}
             {data && data.hasVoted && (
               <Button
                 variant="secondary"
@@ -364,8 +489,12 @@ function PollDetailContent({
                 }
                 onClick={() =>
                   shareLink({
-                    ...shareData,
-                    analytics: { voteId: data.voteId, location: 'post_vote' },
+                    ...activeShareData,
+                    analytics: {
+                      voteId: data.voteId,
+                      location: 'post_vote',
+                      hasPick,
+                    },
                   })
                 }
               >
@@ -402,7 +531,7 @@ function PollDetailContent({
                 </div>
               </div>
             )}
-            {bestComment && bestComment.totalCommentCount > 0 && (
+            {bestComment && bestComment.totalCommentCount > 1 && (
               <PreviewCommentCard
                 content={bestComment.content}
                 commentsNumber={bestComment.totalCommentCount}

@@ -2,6 +2,8 @@ import type { NextConfig } from 'next'
 
 /** @type {import('next').NextConfig} */
 const nextConfig: NextConfig = {
+  // packages/api 는 빌드 없이 TS 소스로 공유한다
+  transpilePackages: ['@valanse/api'],
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'k.kakaocdn.net' },

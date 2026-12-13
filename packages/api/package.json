@@ -1,0 +1,24 @@
+{
+  "name": "@valanse/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ValanSe 백엔드 API 요청 함수 · 응답 타입의 단일 출처 (web · cms · toss 공용)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "axios": "^1.9.0"
+  },
+  "devDependencies": {
+    "axios": "^1.9.0",
+    "axios-mock-adapter": "^2.1.0",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}

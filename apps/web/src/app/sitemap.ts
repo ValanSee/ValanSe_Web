@@ -108,6 +108,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
+      url: `${SITE_URL}/ranking`,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
+    {
       url: `${SITE_URL}/topics/mt-ppt`,
       changeFrequency: 'monthly',
       priority: 0.7,

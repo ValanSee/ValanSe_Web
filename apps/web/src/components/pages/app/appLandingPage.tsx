@@ -10,13 +10,13 @@ const FEATURES = [
     title: '지금 가장 뜨거운 밸런스게임',
     description: '사람들이 지금 고민 중인 질문을 홈에서 한눈에 볼 수 있어요.',
     image: '/assets/app/home.png',
-    alt: 'ValanSe 앱 홈 화면 — 뜨고 있는 밸런스와 주제별 카테고리',
+    alt: 'ValanSe 앱 홈 화면 — 오늘의 밸런스와 뜨고 있는 밸런스',
   },
   {
     title: '남녀·나이·MBTI별로 결과 비교',
     description: '고르는 순간, 다른 사람들이 무엇을 골랐는지 바로 보여요.',
     image: '/assets/app/result.png',
-    alt: 'ValanSe 앱 투표 결과 화면 — 성별 투표 결과 그래프',
+    alt: 'ValanSe 앱 투표 결과 화면 — 성별 투표 결과 막대',
   },
   {
     title: '내 고민을 밸런스게임으로',
@@ -81,7 +81,7 @@ export default function AppLandingPage() {
             <br />
             ValanSe 앱
           </h1>
-          <p className="typo-body-b-01 text-primary-foreground/90">
+          <p className="typo-body-b-01 break-keep text-primary-foreground/90">
             둘 중 하나를 고르고, 다른 사람들의 선택과 비교해 보세요.
           </p>
           <StoreButtons className="w-full sm:w-auto" />
@@ -105,7 +105,7 @@ export default function AppLandingPage() {
           >
             <div className="flex flex-1 flex-col gap-ds-2 text-center lg:text-left">
               <h2 className="typo-heading-04 text-foreground">{title}</h2>
-              <p className="typo-body-b-01 text-brand-gray-200">
+              <p className="typo-body-b-01 break-keep text-brand-gray-200">
                 {description}
               </p>
             </div>

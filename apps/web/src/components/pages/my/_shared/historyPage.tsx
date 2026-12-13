@@ -87,6 +87,7 @@ const HistoryPage = ({ mode }: HistoryPageProps) => {
         <BalanseHistoryCard
           key={vote.voteId}
           data={vote}
+          showAuthor={mode === 'created'}
           onClick={() => router.push(`/poll/${vote.voteId}`)}
         />
       ))}

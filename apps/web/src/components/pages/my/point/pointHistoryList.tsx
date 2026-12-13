@@ -1,6 +1,7 @@
 'use client'
 
 import { PointHistoryItem } from '@/types/_shared/pointHistory'
+import { formatKstDateTime } from '@/utils/serverDate'
 
 interface PointHistoryListProps {
   items: PointHistoryItem[]
@@ -8,6 +9,9 @@ interface PointHistoryListProps {
 
 const formatCreatedAt = (raw: string) => {
   if (!raw) return ''
+  // 지금 서버는 ISO(`2026-12-05T20:14:17.19+09:00`)로 내려준다 → KST 로 읽어 표시
+  if (raw.includes('T')) return formatKstDateTime(raw)
+  // 예전 형식 `2026-12-05 20:14:17` (KST, 공백 구분)
   const [date, time] = raw.split(' ')
   const dateOut = date?.replaceAll('-', '.') ?? ''
   const timeOut = time?.slice(0, 5) ?? ''

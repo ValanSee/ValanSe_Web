@@ -9,7 +9,7 @@
 | 경로 | `/oauth/kakao/redirect` |
 | 인증 필요 | ✗ (인증을 만들어내는 화면) |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-11-02 |
+| 최종 수정일 | 2026-12-08 |
 
 ## 🎯 화면 목적
 
@@ -30,7 +30,7 @@
 **처리 흐름**
 
 1. URL의 `code` 추출
-2. `loginThunk` → 토큰 저장
+2. `loginThunk` → 토큰 저장. 저장 직후 `POST /votes/anonymous/claim` (헤더 `X-Anon-Id`)로 비회원 투표를 회원으로 이관 — 최대 3초 대기, 실패해도 무시하고 `loginSuccess` 진행 (`socialLoginThunk`, Apple 도 공통)
 3. `fetchProfileThunk` → 프로필 조회
 4. 분기:
    - 프로필 있음 → 저장된 복귀 경로(`redirectAfterLogin`), 없으면 `/`

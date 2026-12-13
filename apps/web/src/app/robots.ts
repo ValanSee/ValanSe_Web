@@ -6,6 +6,7 @@ const PRIVATE_PATHS = [
   '/my',
   '/my/',
   '/create',
+  '/attendance',
   '/account-deletion',
   '/oauth',
   '/onboarding',

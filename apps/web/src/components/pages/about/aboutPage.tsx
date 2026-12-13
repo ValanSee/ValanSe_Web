@@ -44,7 +44,7 @@ export default function AboutPage() {
             {ABOUT_FAQS.map(({ question, answer, link }) => (
               <div key={question} className="flex flex-col gap-1">
                 <dt className="typo-title-03 text-foreground">{question}</dt>
-                <dd className="typo-body-c-01 text-brand-gray-200">
+                <dd className="typo-body-c-01 break-keep text-brand-gray-200">
                   {answer}
                   {link &&
                     (link.external ? (

@@ -5,6 +5,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { buttonVariants } from '@/components/ui/button'
+import AttendanceEntryLink from '@/components/_shared/attendanceEntryLink'
+import { useAttendedToday } from '@/hooks/utils/useAttendedToday'
 import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { getAccessToken } from '@/utils/tokenUtils'
 import { entryHrefWithRedirect, markLoginOrigin } from '@/utils/authRedirect'
@@ -28,6 +30,7 @@ export default function DesktopHeader() {
   const isLogined = useAppSelector((s) => s.auth.isLogined)
   // 토큰은 localStorage 에만 있어 서버 렌더 시점엔 로그인 여부를 모름 → 마운트 후에 우측 버튼 결정
   const [hasToken, setHasToken] = useState<boolean | null>(null)
+  const attendedToday = useAttendedToday(hasToken === true)
   const inAuthFlow = AUTH_FLOW_PREFIXES.some((p) => pathname.startsWith(p))
 
   useEffect(() => {
@@ -72,16 +75,19 @@ export default function DesktopHeader() {
             // 로그인 여부 확인 전 자리만 확보해 레이아웃 흔들림 방지
             <span className="h-10 w-[72px]" aria-hidden />
           ) : hasToken ? (
-            <Link
-              href="/my"
-              aria-current={isNavActive(pathname, '/my') ? 'page' : undefined}
-              className={cn(
-                buttonVariants({ size: 'm', variant: 'ghost' }),
-                isNavActive(pathname, '/my') && 'border-primary text-primary',
-              )}
-            >
-              마이
-            </Link>
+            <>
+              <AttendanceEntryLink attended={attendedToday} />
+              <Link
+                href="/my"
+                aria-current={isNavActive(pathname, '/my') ? 'page' : undefined}
+                className={cn(
+                  buttonVariants({ size: 'm', variant: 'ghost' }),
+                  isNavActive(pathname, '/my') && 'border-primary text-primary',
+                )}
+              >
+                마이
+              </Link>
+            </>
           ) : (
             <Link
               href={entryHrefWithRedirect(pathname)}

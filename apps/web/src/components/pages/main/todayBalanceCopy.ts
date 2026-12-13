@@ -1,4 +1,9 @@
-import type { DailyVoteSummary, DailyVoteToday } from '@/types/dailyVote'
+import type {
+  DailyVoteStreak,
+  DailyVoteStreakReward,
+  DailyVoteSummary,
+  DailyVoteToday,
+} from '@/types/dailyVote'
 
 /** 보상 칩 상태 — 비로그인 / 로그인·미참여 / 방금 포인트 받음 / 오늘 이미 참여 */
 export type TodayRewardState =
@@ -99,4 +104,21 @@ export function yesterdayMyLine(s: DailyVoteSummary): string | null {
     default:
       return null
   }
+}
+
+/** 연속 참여 줄 — 0일이면 null(숨김), 다음 보상이 없으면 `N일 연속`만 */
+export function streakLine(s: DailyVoteStreak): string | null {
+  if (s.current <= 0) return null
+  if (!s.next) return `${s.current}일 연속`
+  return `${s.current}일 연속 · 다음 보상까지 ${s.next.day - s.current}일`
+}
+
+/** 달성 칩 문구 — 포인트 0(자격 없음)이면 null. 칭호는 있을 때만 붙인다 */
+export function streakAchievementChip(
+  current: number,
+  r: DailyVoteStreakReward,
+): string | null {
+  if (r.point <= 0) return null
+  const head = `${current}일 연속 달성 +${r.point}P`
+  return r.titleName ? `${head} · 칭호 「${r.titleName}」 획득` : head
 }

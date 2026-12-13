@@ -5,6 +5,7 @@ import type {
   DailyVoteSummary,
   DailyVoteToday,
 } from '@/types/dailyVote'
+import type { LastWeekWinners, WeeklyRanking } from '@/types/ranking'
 import type { TrendingVotesResponse } from './trendingVoteApi'
 
 /** SSR 용 투표 목록 (비로그인). 실패 시 null → 클라이언트 조회로 대체 */
@@ -71,4 +72,26 @@ export async function fetchDailyVoteByDateForServer(
   if (result.status === 'ok') return result.data
   if (result.status === 'not-found') return null
   throw new Error(`[today] /daily-votes/${date} 조회 실패`)
+}
+
+/** SSR 용 이번 주 랭킹 (비로그인, 내 순위 제외). 실패 시 null */
+export async function getWeeklyRankingServer(): Promise<WeeklyRanking | null> {
+  const result = await serverGetJson<WeeklyRanking>(
+    '/rankings/weekly',
+    undefined,
+    {
+      revalidate: 60,
+    },
+  )
+  return result.status === 'ok' ? result.data : null
+}
+
+/** SSR 용 지난주 입상자. 실패 시 null */
+export async function getLastWeekWinnersServer(): Promise<LastWeekWinners | null> {
+  const result = await serverGetJson<LastWeekWinners>(
+    '/rankings/weekly/last',
+    undefined,
+    { revalidate: 60 },
+  )
+  return result.status === 'ok' ? result.data : null
 }

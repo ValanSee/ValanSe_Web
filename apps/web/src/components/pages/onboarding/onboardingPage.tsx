@@ -34,7 +34,7 @@ const ageOptions: { value: Age; label: string }[] = [
   { value: 'TEN', label: '10대' },
   { value: 'TWENTY', label: '20대' },
   { value: 'THIRTY', label: '30대' },
-  { value: 'OVER_FOURTY', label: '40대 이상' },
+  { value: 'OVER_FORTY', label: '40대 이상' },
 ]
 
 const OnboardingPage = () => {
@@ -47,7 +47,7 @@ const OnboardingPage = () => {
     setValue,
     getValues,
     watch,
-    formState: { errors, isValid, isSubmitting },
+    formState: { isValid, isSubmitting },
   } = useForm<OnboardingFormValues>({
     resolver: zodResolver(onboardingSchema),
     mode: 'onChange',
@@ -134,13 +134,14 @@ const OnboardingPage = () => {
   }
 
   const onSubmit = async (values: OnboardingFormValues) => {
+    // 선택하지 않은 항목은 null 로 보낸다 (서버도 선택 입력으로 받음)
     const profile: Profile = {
       nickname: values.nickname,
-      gender: values.gender,
-      age: values.age,
-      mbtiIe: values.mbti[0] as mbtiIe,
-      mbtiTf: values.mbti[2] as mbtiTf,
-      mbti: values.mbti,
+      gender: values.gender ?? null,
+      age: values.age ?? null,
+      mbtiIe: values.mbti ? (values.mbti[0] as mbtiIe) : null,
+      mbtiTf: values.mbti ? (values.mbti[2] as mbtiTf) : null,
+      mbti: values.mbti ?? null,
       role: 'USER',
     }
     try {
@@ -233,10 +234,16 @@ const OnboardingPage = () => {
           )}
         </div>
 
-        {/* 성별 */}
+        {/* 선택 입력 안내: 아래 세 항목은 비워도 가입할 수 있다 */}
+        <p className="typo-body-c-02 -mb-4 text-brand-gray-200">
+          아래 정보는 선택이에요. 입력하면 투표 결과의 성별·나이·MBTI 통계에 내
+          선택이 함께 집계돼요. 나중에 마이 탭의 프로필 수정에서 바꿀 수 있어요.
+        </p>
+
+        {/* 성별 (선택) */}
         <div className="flex flex-col gap-3">
           <span className="typo-title-02 text-foreground">
-            성별 <span className="text-destructive">*</span>
+            성별 <OptionalMark />
           </span>
           <div className="grid grid-cols-2 gap-3">
             {genderOptions.map((opt) => (
@@ -252,8 +259,14 @@ const OnboardingPage = () => {
                   variant={gender === opt.value ? 'secondary' : 'ghost'}
                   size="l"
                   fullWidth
+                  aria-pressed={gender === opt.value}
                   onClick={() =>
-                    setValue('gender', opt.value, { shouldValidate: true })
+                    // 이미 고른 값을 다시 누르면 선택을 해제한다
+                    setValue(
+                      'gender',
+                      gender === opt.value ? undefined : opt.value,
+                      { shouldValidate: true },
+                    )
                   }
                 >
                   {opt.label}
@@ -261,17 +274,12 @@ const OnboardingPage = () => {
               </label>
             ))}
           </div>
-          {errors.gender && (
-            <p className="typo-body-c-02 text-destructive">
-              {errors.gender.message}
-            </p>
-          )}
         </div>
 
-        {/* 나이 */}
+        {/* 나이 (선택) */}
         <div className="flex flex-col gap-3">
           <span className="typo-title-02 text-foreground">
-            나이 <span className="text-destructive">*</span>
+            나이 <OptionalMark />
           </span>
           <div className="grid grid-cols-2 gap-3">
             {ageOptions.map((opt) => (
@@ -287,8 +295,11 @@ const OnboardingPage = () => {
                   variant={age === opt.value ? 'secondary' : 'ghost'}
                   size="l"
                   fullWidth
+                  aria-pressed={age === opt.value}
                   onClick={() =>
-                    setValue('age', opt.value, { shouldValidate: true })
+                    setValue('age', age === opt.value ? undefined : opt.value, {
+                      shouldValidate: true,
+                    })
                   }
                 >
                   {opt.label}
@@ -296,18 +307,26 @@ const OnboardingPage = () => {
               </label>
             ))}
           </div>
-          {errors.age && (
-            <p className="typo-body-c-02 text-destructive">
-              {errors.age.message}
-            </p>
-          )}
         </div>
 
-        {/* MBTI */}
+        {/* MBTI (선택) */}
         <div className="flex flex-col gap-3">
-          <span className="typo-title-02 text-foreground">
-            MBTI <span className="text-destructive">*</span>
-          </span>
+          <div className="flex items-center justify-between">
+            <span className="typo-title-02 text-foreground">
+              MBTI <OptionalMark />
+            </span>
+            {mbti && (
+              <button
+                type="button"
+                onClick={() =>
+                  setValue('mbti', undefined, { shouldValidate: true })
+                }
+                className="typo-body-c-02 text-brand-gray-100 underline"
+              >
+                선택 안 함
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setMbtiBottomSheetOpen(true)}
@@ -324,11 +343,6 @@ const OnboardingPage = () => {
               aria-hidden
             />
           </button>
-          {errors.mbti && (
-            <p className="typo-body-c-02 text-destructive">
-              {errors.mbti.message}
-            </p>
-          )}
         </div>
         {mbtiBottomSheetOpen && (
           <MBTIBottomSheet
@@ -362,6 +376,11 @@ const OnboardingPage = () => {
       />
     </div>
   )
+}
+
+/** 선택 입력 표시 (필수 표시 * 대신) */
+function OptionalMark() {
+  return <span className="typo-body-c-02 text-brand-gray-100">(선택)</span>
 }
 
 export default OnboardingPage

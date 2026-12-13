@@ -19,6 +19,12 @@ export type AnalyticsEventName =
   | 'store_review_prompt'
   /** 마이 탭 '앱 평가하기'로 스토어 리뷰 화면을 연 경우 */
   | 'store_review_open'
+  /** 비회원이 잠긴 통계의 '가입하고 결과 보기' 를 누른 경우 */
+  | 'stats_unlock_click'
+  /** 친구 비교 링크(?from=)로 투표 상세에 들어온 경우 */
+  | 'share_landing'
+  /** 투표 후 친구와 선택을 비교해 결과(같음/다름)를 본 경우 */
+  | 'share_compare'
 
 type AnalyticsParams = Record<string, string | number | boolean | undefined>
 

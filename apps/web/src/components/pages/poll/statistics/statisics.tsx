@@ -6,7 +6,10 @@ import {
   fetchGenderStatistics,
   fetchMBTIStatistics,
 } from '@/api/comment/statisticsApi'
+import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { useGoToLogin } from '@/hooks/utils/useGoToLogin'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import {
   AGE_GROUPS,
@@ -25,6 +28,10 @@ interface VoteChartProps {
   options: StatOption[]
   showStats: boolean
   setShowStatsAction: (v: boolean) => void
+  /** 비회원이면 true — 통계 API 를 호출하지 않고 블러 자리표시 + 가입 유도를 보여줌 */
+  locked?: boolean
+  /** 가입(로그인) 후 돌아올 경로 */
+  loginHref?: string
 }
 
 const DIMENSIONS: { key: StatDimension; label: string }[] = [
@@ -235,7 +242,10 @@ export default function VoteChart({
   options,
   showStats,
   setShowStatsAction,
+  locked = false,
+  loginHref = '/',
 }: VoteChartProps) {
+  const goToLogin = useGoToLogin()
   const [dimension, setDimension] = useState<StatDimension>('gender')
   // 기준별로 고른 그룹. 없으면 표가 있는 첫 그룹
   const [pickedKeys, setPickedKeys] = useState<
@@ -248,12 +258,12 @@ export default function VoteChart({
 
   // 처음 펼칠 때 세 기준을 한꺼번에 받아 둔다 → 탭 전환 시 로딩 화면이 끼지 않음
   useEffect(() => {
-    if (!showStats || requested) return
+    if (locked || !showStats || requested) return
     setRequested(true)
-  }, [showStats, requested])
+  }, [locked, showStats, requested])
 
   useEffect(() => {
-    if (!requested) return
+    if (locked || !requested) return
     let cancelled = false
     for (const { key } of DIMENSIONS) {
       loadDimension(voteId, key, options)
@@ -267,7 +277,7 @@ export default function VoteChart({
     return () => {
       cancelled = true
     }
-  }, [requested, voteId, options])
+  }, [locked, requested, voteId, options])
 
   const current = loaded[dimension]
   const segments = Array.isArray(current) ? current : null
@@ -322,7 +332,39 @@ export default function VoteChart({
   )
 
   let body
-  if (current === 'error') {
+  if (locked) {
+    const placeholders = placeholderSegments(dimension, options.length)
+    body = (
+      <div className="relative">
+        <div
+          className="pointer-events-none flex select-none flex-col gap-5 blur-sm"
+          aria-hidden
+        >
+          <SegmentChips segments={placeholders} activeKey={null} placeholder />
+          <SegmentBars
+            segment={placeholders[0]}
+            options={options}
+            placeholder
+          />
+        </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
+          <p className="typo-label-01 text-foreground">
+            누가 뭘 골랐는지 궁금하다면?
+          </p>
+          <Button
+            variant="primary"
+            size="m"
+            onClick={() => {
+              trackEvent('stats_unlock_click', { vote_id: voteId })
+              goToLogin(loginHref)
+            }}
+          >
+            가입하고 성별·나이·MBTI 결과 보기
+          </Button>
+        </div>
+      </div>
+    )
+  } else if (current === 'error') {
     body = (
       <p className="typo-body-02 py-6 text-center text-brand-gray-200">
         통계를 불러오지 못했어요. 잠시 후 다시 열어주세요.
@@ -357,7 +399,7 @@ export default function VoteChart({
       {showStats && (
         <div
           className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-[0_0_4px_rgba(0,0,0,0.06)]"
-          aria-busy={current === undefined}
+          aria-busy={!locked && current === undefined}
         >
           {tabs}
           {body}

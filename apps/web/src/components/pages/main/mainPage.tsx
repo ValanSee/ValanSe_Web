@@ -25,11 +25,18 @@ import { fetchDailyToday } from '@/api/dailyVote'
 import type { Vote } from '@/types/balanse/vote'
 import type { DailyVoteToday } from '@/types/dailyVote'
 import { useReportedContent } from '@/hooks/utils/useReportedContent'
+import { useAttendedToday } from '@/hooks/utils/useAttendedToday'
+import AttendanceEntryLink from '@/components/_shared/attendanceEntryLink'
 import HomeVoteCard from './homeVoteCard'
 import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
+import AttendanceSheet from './attendanceSheet'
+import FortuneCard from './fortuneCard'
+import RankingRewardDialog from './rankingRewardDialog'
+import RankingCard from './rankingCard'
 import { CATEGORIES } from '@/constants/category'
 import { useAppDispatch } from '@/hooks/utils/useAppDispatch'
+import { useAppSelector } from '@/hooks/utils/useAppSelector'
 import { fetchProfileThunk } from '@/store/thunks/memberThunks'
 import { getAccessToken } from '@/utils/tokenUtils'
 import { clearPendingVote, peekPendingVote } from '@/utils/authRedirect'
@@ -82,6 +89,7 @@ const toVoteCardData = (item: TrendingVoteItem): Vote => ({
   // trending 응답에는 작성자 ID 가 없음 (카드에서 쓰지 않음)
   member_id: 0,
   nickname: item.createdBy,
+  isBot: item.isBot,
   member_title: item.creatorTitle,
   created_at: item.createdAt,
   total_vote_count: item.totalParticipants,
@@ -135,12 +143,32 @@ const MainPage = ({
     voteId: number
     optionId: number
   } | null>(null)
+  // 출석 시트를 열어도 되는지: 로그인 후 pending 오늘 투표 확인이 끝났고 제출할 게 없을 때만 true
+  // (제출 중인 투표 결과 위를 시트가 덮지 않게)
+  const [attendanceSheetReady, setAttendanceSheetReady] = useState(false)
   // 투표 404 후 다시 조회해도 같은 게임이거나 없으면 이번 세션은 trending 히어로로 대체
   const [dailyUnavailable, setDailyUnavailable] = useState(false)
   // SSR·첫 클라이언트 렌더는 비로그인 기준 (hydration 불일치 방지). 마운트 후 토큰으로 판단
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const attendedToday = useAttendedToday(isLoggedIn)
+  // 입상 축하 팝업이 출석 시트와 겹치지 않게: 오늘 미출석(false)을 한 번이라도 봤으면
+  // 출석 시트가 더 열릴 일이 없다고 알려 올 때까지 기다린다 (출석하면 attendedToday 가 true 로
+  // 바뀌어도 시트의 "출석 완료" 표시가 닫힐 때까지 기다려야 해서 래치로 둔다)
+  const [sheetPossible, setSheetPossible] = useState(false)
+  const [sheetSettled, setSheetSettled] = useState(false)
+  useEffect(() => {
+    if (attendedToday === false) setSheetPossible(true)
+  }, [attendedToday])
+  const handleSheetSettled = useCallback(() => setSheetSettled(true), [])
+  // 출석 여부를 아직 모르면(null) 기다린다. 확정 후: 시트 가능성 있으면 settled, 없으면(true) 바로
+  const rewardAllowed =
+    attendanceSheetReady &&
+    (sheetPossible || attendedToday === false
+      ? sheetSettled
+      : attendedToday === true)
   const { isReported } = useReportedContent()
   const dispatch = useAppDispatch()
+  const profile = useAppSelector((state) => state.member.profile)
   const router = useRouter()
 
   // 예전 `/` 인증 분기 화면의 역할: 로그인했지만 프로필(온보딩) 미완료면 온보딩으로.
@@ -260,14 +288,20 @@ const MainPage = ({
     setIsLoggedIn(loggedIn)
     if (!loggedIn && initialDaily !== undefined) {
       setDailySynced(true)
+      setAttendanceSheetReady(true)
       return
     }
-    void refetchDaily({ initialSync: true }).then((result) => {
-      // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
-      if (!loggedIn || result.status !== 'ok' || !result.data) return
-      const pending = readPendingDailyVote(result.data)
-      if (pending) setPendingDailyVote(pending)
-    })
+    void refetchDaily({ initialSync: true })
+      .then((result) => {
+        // 로그인 기준 오늘 게임(my 포함)을 반영한 뒤에 pending vote 를 카드로 넘긴다
+        const pending =
+          loggedIn && result.status === 'ok' && result.data
+            ? readPendingDailyVote(result.data)
+            : null
+        if (pending) setPendingDailyVote(pending)
+        setAttendanceSheetReady(!pending)
+      })
+      .catch(() => setAttendanceSheetReady(true))
   }, [initialDaily, refetchDaily])
 
   // 투표가 404 = 오늘 게임이 삭제·교체됨. 새 게임이 없으면(같은 게임·없음·마감·실패) trending 으로 대체
@@ -337,6 +371,25 @@ const MainPage = ({
             priority
           />
         }
+        // 비로그인은 아이콘을 그리지 않는다 (SSR 마크업 동일 유지)
+        trailing={
+          isLoggedIn ? <AttendanceEntryLink attended={attendedToday} /> : null
+        }
+      />
+
+      {/* 로그인 + 오늘 미출석이면 마운트 후 0.8초 뒤 출석 시트 (하루 1회) */}
+      <AttendanceSheet
+        isLoggedIn={isLoggedIn}
+        attendedToday={attendedToday}
+        ready={attendanceSheetReady}
+        onSettled={handleSheetSettled}
+      />
+
+      {/* 지난주 입상자 축하 팝업. 출석 시트가 뜰 예정이면 그 시트가 닫힌 뒤에 */}
+      <RankingRewardDialog
+        isLoggedIn={isLoggedIn}
+        allowed={rewardAllowed}
+        afterSheet={sheetPossible || attendedToday === false}
       />
 
       {/* 모바일은 로고 헤더뿐이라 화면에 숨기고, PC 에선 소개 문구로 노출 */}
@@ -359,6 +412,7 @@ const MainPage = ({
               <TodayBalanceCard
                 key={`${visibleDaily.voteId}:${dailyVersion}`}
                 data={visibleDaily}
+                streak={visibleDaily.myStreak}
                 isLoggedIn={isLoggedIn}
                 syncing={!dailySynced}
                 onExpire={() => handleDailyExpire(visibleDaily.endsAt)}
@@ -373,6 +427,13 @@ const MainPage = ({
               {visibleDaily.yesterday && (
                 <YesterdayResultStrip summary={visibleDaily.yesterday} />
               )}
+              <FortuneCard
+                mbti={profile?.mbti}
+                profileLoaded={profile !== null}
+                isLoggedIn={isLoggedIn}
+                daily={visibleDaily}
+              />
+              <RankingCard key="ranking-card" isLoggedIn={isLoggedIn} />
               {subTrending && (
                 <div className="mt-3 flex flex-col gap-3">
                   <SectionHeader
@@ -395,12 +456,19 @@ const MainPage = ({
               ) : (
                 <EmptyState text="아직 인기 밸런스가 없어요" />
               )}
+              <FortuneCard
+                mbti={profile?.mbti}
+                profileLoaded={profile !== null}
+                isLoggedIn={isLoggedIn}
+                daily={null}
+              />
+              <RankingCard key="ranking-card" isLoggedIn={isLoggedIn} />
             </>
           )}
         </section>
 
         {/* 이런 주제는 어때요? */}
-        <section className="mt-6 flex flex-col gap-3 border-b-8 border-brand-gray-50 bg-card py-5 lg:mt-0 lg:rounded-2xl lg:border-b-0 lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
+        <section className="mt-6 flex flex-col gap-3 border-b-8 border-brand-gray-50 bg-card py-5 lg:mt-0 lg:self-start lg:rounded-2xl lg:border-b-0 lg:p-ds-6 lg:shadow-[0_0_4px_rgba(0,0,0,0.06)]">
           <div className="px-4 lg:px-0">
             <SectionHeader title="이런 주제는 어때요?" moreHref="/topics" />
           </div>
