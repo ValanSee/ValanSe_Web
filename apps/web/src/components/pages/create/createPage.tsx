@@ -3,6 +3,7 @@
 import { Icon } from '@/components/ui/icon'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import axios from 'axios'
 import Header from '@/components/_shared/header'
 import { Chip } from '@/components/ui/chip'
 import { TextField } from '@/components/ui/textField'
@@ -57,12 +58,24 @@ const CreatePage = () => {
     [],
   )
 
-  const isValid =
-    title.trim() !== '' &&
-    !!category &&
-    options.every((o) => o.content.trim() !== '')
+  const startedRef = useRef(false)
+  const markStarted = () => {
+    if (startedRef.current) return
+    startedRef.current = true
+    trackEvent('create_start')
+  }
+
+  const getMissingFields = () => {
+    const missing: ('title' | 'category' | 'options')[] = []
+    if (title.trim() === '') missing.push('title')
+    if (!category) missing.push('category')
+    if (!options.every((o) => o.content.trim() !== '')) missing.push('options')
+    return missing
+  }
+  const isValid = getMissingFields().length === 0
 
   const updateContent = (index: number, value: string) => {
+    markStarted()
     setOptions((prev) => {
       const next = [...prev]
       next[index] = { ...next[index], content: value }
@@ -85,6 +98,7 @@ const CreatePage = () => {
       alert('5MB 이하 이미지만 올릴 수 있어요')
       return
     }
+    markStarted()
     setOptions((prev) => {
       const next = [...prev]
       if (next[index].preview) URL.revokeObjectURL(next[index].preview!)
@@ -108,6 +122,11 @@ const CreatePage = () => {
 
   const submit = async () => {
     if (!isValid || submitting) return
+    const missing = getMissingFields()
+    trackEvent('create_submit', {
+      valid: missing.length === 0,
+      missing: missing.join(',') || undefined,
+    })
     setSubmitting(true)
     try {
       const voteData: CreateVoteData = {
@@ -123,12 +142,15 @@ const CreatePage = () => {
       if (voteId) {
         trackEvent('create_vote', {
           vote_id: Number(voteId),
-          category,
+          category: voteData.category,
           has_image: options.some((o) => Boolean(o.imageFile)),
         })
       }
       if (voteId) router.push(`/poll/${voteId}?source=create`)
-    } catch {
+    } catch (e) {
+      trackEvent('create_fail', {
+        status: (axios.isAxiosError(e) && e.response?.status) || 0,
+      })
       alert('업로드 실패')
     } finally {
       setSubmitting(false)
@@ -172,7 +194,10 @@ const CreatePage = () => {
             maxLength={40}
             showCounter
             value={title}
-            onValueChange={setTitle}
+            onValueChange={(v) => {
+              markStarted()
+              setTitle(v)
+            }}
           />
 
           {/* 썰 (선택사항) */}
@@ -191,7 +216,10 @@ const CreatePage = () => {
                 placeholder="어제 점심시간에 동료들과 뭘 먹을지 정하려다가…"
                 value={content}
                 maxLength={500}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={(e) => {
+                  markStarted()
+                  setContent(e.target.value)
+                }}
               />
             </div>
             <div className="flex items-center justify-between typo-body-c-02 text-brand-gray-100">
@@ -212,9 +240,10 @@ const CreatePage = () => {
                   clickable
                   status={category === c.param ? 'primary' : 'ghost'}
                   size="l"
-                  onClick={() =>
+                  onClick={() => {
+                    markStarted()
                     setCategory(category === c.param ? null : c.param)
-                  }
+                  }}
                 >
                   {c.label}
                 </Chip>
