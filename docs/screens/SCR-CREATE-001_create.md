@@ -84,6 +84,13 @@
 |---|---|---|
 | POST | `/votes` | 새 게임 생성 |
 
+## 📊 GA 이벤트
+
+- `create_start`: 첫 입력·주제 선택·이미지 선택 시 1회
+- `create_submit`: 완료 탭 (`valid`, `missing`)
+- `create_fail`: 업로드 실패 (`status`)
+- `create_vote`: 생성 성공
+
 ## 📎 관련 문서
 
 - `SCR-HOME-001_home.md`
