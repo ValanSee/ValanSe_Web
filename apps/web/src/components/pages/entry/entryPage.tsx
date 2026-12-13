@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import Header from '@/components/_shared/header'
 import { Icon } from '@/components/ui/icon'
@@ -28,6 +28,21 @@ const FEATURES = [
     description: '나만의 밸런스 게임을 만들어 친구에게 보내요',
   },
 ]
+
+// 글쓰기(/create)에서 로그인 때문에 튕겨온 경우에만 이유를 한 줄로 안내
+function CreateLoginHint() {
+  const redirect = useSearchParams().get('redirect') ?? ''
+  const fromCreate =
+    redirect === '/create' ||
+    redirect.startsWith('/create?') ||
+    redirect.startsWith('/create/')
+  if (!fromCreate) return null
+  return (
+    <p className="typo-body-b-02 text-brand-gray-200">
+      밸런스 게임을 만들려면 로그인이 필요해요
+    </p>
+  )
+}
 
 function EntryPage() {
   const router = useRouter()
@@ -113,6 +128,9 @@ function EntryPage() {
 
         {/* CTA 영역 */}
         <div className="flex w-full max-w-sm flex-col items-center gap-4">
+          <Suspense fallback={null}>
+            <CreateLoginHint />
+          </Suspense>
           {signupBubble}
           <Suspense
             fallback={
