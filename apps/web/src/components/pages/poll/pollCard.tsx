@@ -19,18 +19,45 @@ import { cn } from '@/lib/utils'
 import { trackEvent } from '@/lib/analytics'
 import { PollOptionsSkeleton } from './pollOptionsSkeleton'
 
+/** 투표·취소 반영 후의 결과 (부모 데이터 갱신용) */
+export type VoteChangeResult = {
+  voted: boolean
+  votedOptionId: number | null
+  totalVoteCount: number
+  optionCounts: { optionId: number; voteCount: number }[]
+}
+
+type PollCardOption = {
+  optionId: number
+  content: string
+  imageUrl?: string | null
+  vote_count: number
+}
+
+/** 투표 응답을 선택지 득표 수에 반영 (state 갱신과 결과 생성에 함께 사용) */
+function applyVoteToOptions(
+  prev: PollCardOption[],
+  response: VoteResponse,
+  prevSelectedId: number | null,
+): PollCardOption[] {
+  return prev.map((opt) => {
+    if (opt.optionId === response.voteOptionId) {
+      return { ...opt, vote_count: response.voteOptionCount }
+    }
+    if (prevSelectedId === opt.optionId && response.voted) {
+      return { ...opt, vote_count: Math.max(0, opt.vote_count - 1) }
+    }
+    return opt
+  })
+}
+
 interface PollCardProps {
   voteId: number | string
   createdBy: string
   creatorTitle?: string | null
   title: string
   content?: string | null
-  options: {
-    optionId: number
-    content: string
-    imageUrl?: string | null
-    vote_count: number
-  }[]
+  options: PollCardOption[]
   totalParticipants: number
   hasVoted?: boolean
   votedOptionLabel?: string | null
@@ -43,7 +70,7 @@ interface PollCardProps {
   /** false 면 로그인 리디렉트 후 pending vote 자동 제출을 막음 (로그인 기준 hasVoted 미확인) */
   pendingVoteReady?: boolean
   /** 투표·취소 결과를 부모에 알림 */
-  onVoteChange?: (voted: boolean) => void
+  onVoteChange?: (result: VoteChangeResult) => void
   /** GA vote 이벤트용 카테고리 */
   category?: string
 }
@@ -86,22 +113,34 @@ function PollCard({
   const onVoteChangeRef = useRef(onVoteChange)
   onVoteChangeRef.current = onVoteChange
 
+  const localOptionsRef = useRef(localOptions)
+  localOptionsRef.current = localOptions
+  const selectedIdRef = useRef(selectedId)
+  selectedIdRef.current = selectedId
+
   const applyVoteResponse = useCallback(
     (response: VoteResponse, prevSelectedId: number | null) => {
-      setVoted(response.voted)
-      setSelectedId(response.voted ? response.voteOptionId : null)
-      setLocalTotalParticipants(response.totalVoteCount)
-      setLocalOptions((prev) =>
-        prev.map((opt) => {
-          if (opt.optionId === response.voteOptionId) {
-            return { ...opt, vote_count: response.voteOptionCount }
-          }
-          if (prevSelectedId === opt.optionId && response.voted) {
-            return { ...opt, vote_count: Math.max(0, opt.vote_count - 1) }
-          }
-          return opt
-        }),
+      const nextOptions = applyVoteToOptions(
+        localOptionsRef.current,
+        response,
+        prevSelectedId,
       )
+      const votedOptionId = response.voted ? response.voteOptionId : null
+      localOptionsRef.current = nextOptions
+      selectedIdRef.current = votedOptionId
+      setVoted(response.voted)
+      setSelectedId(votedOptionId)
+      setLocalTotalParticipants(response.totalVoteCount)
+      setLocalOptions(nextOptions)
+      onVoteChangeRef.current?.({
+        voted: response.voted,
+        votedOptionId,
+        totalVoteCount: response.totalVoteCount,
+        optionCounts: nextOptions.map((o) => ({
+          optionId: o.optionId,
+          voteCount: o.vote_count,
+        })),
+      })
     },
     [],
   )
@@ -110,11 +149,7 @@ function PollCard({
     voteId,
     detailHref: postLoginReturnPath,
     onVoted: (response) => {
-      setSelectedId((prev) => {
-        applyVoteResponse(response, prev)
-        return response.voted ? response.voteOptionId : null
-      })
-      onVoteChangeRef.current?.(response.voted)
+      applyVoteResponse(response, selectedIdRef.current)
     },
     analytics: { source: 'detail', category },
   })
@@ -140,7 +175,6 @@ function PollCard({
         if (cancelled) return
         clearPendingVote()
         applyVoteResponse(response, null)
-        onVoteChangeRef.current?.(response.voted)
         if (response.voted) {
           // 로그인 전에 고른 선택지를 로그인 후 자동 제출한 경우
           trackEvent('vote', {

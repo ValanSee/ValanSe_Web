@@ -46,7 +46,12 @@ export interface ShareData {
   /** 공유 시트에 함께 들어갈 문구 */
   text?: string
   /** GA share 이벤트용 — 공유한 게임 id · 버튼 위치 */
-  analytics?: { voteId?: number; location: 'header' | 'post_vote' }
+  analytics?: {
+    voteId?: number
+    location: 'header' | 'post_vote'
+    /** 내 선택을 담아 공유했는지 */
+    hasPick?: boolean
+  }
 }
 
 type ShareMethod = 'native' | 'web_share' | 'copy'
@@ -58,6 +63,7 @@ function trackShare(method: ShareMethod, analytics: ShareData['analytics']) {
     content_type: 'poll',
     item_id: analytics?.voteId,
     location: analytics?.location,
+    has_pick: analytics?.hasPick,
   })
 }
 
