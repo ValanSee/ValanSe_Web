@@ -62,8 +62,6 @@ export const clearTokens = () => {
     localStorage.removeItem('attendanceSheetDismissed')
     // 주간 랭킹 입상 축하 팝업 "봤음" 표시도 계정 단위라 같이 지운다
     localStorage.removeItem('rankingRewardSeen')
-    // 작성 중 글(임시저장)도 계정 단위 — 키는 createDraft.ts 의 CREATE_DRAFT_KEY (순환 import 피하려 문자열로 둠)
-    localStorage.removeItem('valanse:create-draft')
   } catch {
     // 저장소를 못 다루면 무시
   }

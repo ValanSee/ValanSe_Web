@@ -66,7 +66,7 @@ const CreatePage = () => {
       setCategory(draft.category)
       setOptions(draft.options.map((c) => ({ ...emptyOption(), content: c })))
       setContent(draft.content)
-      toast('작성 중이던 내용을 불러왔어요')
+      toast('작성 중이던 내용을 불러왔어요', { id: 'create-draft-restored' })
     }
     setHydrated(true)
   }, [])
@@ -192,9 +192,9 @@ const CreatePage = () => {
           category: voteData.category,
           has_image: options.some((o) => Boolean(o.imageFile)),
         })
+        clearCreateDraft()
+        router.push(`/poll/${voteId}?source=create`)
       }
-      if (voteId) clearCreateDraft()
-      if (voteId) router.push(`/poll/${voteId}?source=create`)
     } catch (e) {
       trackEvent('create_fail', {
         status: (axios.isAxiosError(e) && e.response?.status) || 0,
@@ -226,6 +226,7 @@ const CreatePage = () => {
               }
               placeholder="예) 나에게 초능력이 생긴다면?"
               maxLength={40}
+              inputClassName="scroll-mb-40"
               showCounter
               value={title}
               onValueChange={(v) => {
@@ -286,7 +287,7 @@ const CreatePage = () => {
                     </span>
                     <input
                       type="text"
-                      className="typo-label-02 w-full bg-transparent text-foreground outline-none placeholder:text-brand-gray-100"
+                      className="typo-label-02 w-full scroll-mb-40 bg-transparent text-foreground outline-none placeholder:text-brand-gray-100"
                       placeholder={`선택지 ${label}`}
                       value={option.content}
                       onChange={(e) => updateContent(index, e.target.value)}
@@ -359,7 +360,7 @@ const CreatePage = () => {
             </div>
             <div className="rounded-xl border border-brand-gray-75 bg-card px-4 py-3">
               <textarea
-                className="typo-body-a-01 h-[120px] w-full resize-none bg-transparent text-foreground outline-none placeholder:text-brand-gray-100"
+                className="typo-body-a-01 h-[120px] w-full scroll-mb-40 resize-none bg-transparent text-foreground outline-none placeholder:text-brand-gray-100"
                 placeholder="어제 점심시간에 동료들과 뭘 먹을지 정하려다가…"
                 value={content}
                 maxLength={500}
@@ -382,6 +383,7 @@ const CreatePage = () => {
           </p>
         </div>
       </div>
+      {/* bottom 4.4rem = 모바일 탭바 높이(_shared/nav/navBarContent.tsx: pt-ds-2 8px + 아이템 51.6px + pb 0.6875rem ≈ 70.6px). 탭바 높이가 바뀌면 같이 바꿔야 한다 */}
       <div className="sticky bottom-[calc(4.4rem+env(safe-area-inset-bottom))] z-10 bg-card px-5 py-3 lg:bottom-0">
         <Button
           variant="primary"

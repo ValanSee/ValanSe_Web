@@ -48,6 +48,8 @@ export interface TextFieldProps
   error?: boolean
   /** 카운터 표시 (maxLength 필요) */
   showCounter?: boolean
+  /** 내부 input 에 붙일 className (className 은 바깥 래퍼용) */
+  inputClassName?: string
   /** 우측 커스텀 슬롯 */
   trailing?: React.ReactNode
   value?: string
@@ -59,6 +61,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
   (
     {
       className,
+      inputClassName,
       label,
       supportText,
       error = false,
@@ -103,7 +106,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
             <input
               ref={ref}
               id={id}
-              className={inputCn}
+              className={cn(inputCn, inputClassName)}
               disabled={disabled}
               maxLength={maxLength}
               value={value}
