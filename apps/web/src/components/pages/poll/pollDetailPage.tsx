@@ -16,7 +16,9 @@ import {
 } from 'next/navigation'
 import { authApi } from '@/api/instance/authApi'
 import FriendCompare from '@/components/pages/poll/friendCompare'
-import PollCard, { type VoteChangeResult } from '@/components/pages/poll/pollCard'
+import PollCard, {
+  type VoteChangeResult,
+} from '@/components/pages/poll/pollCard'
 import PreviewCommentCard from '@/components/pages/poll/Comment/previewCommentCard'
 import CommentDetail from '@/components/pages/poll/Comment/commentDetail'
 import CommentInput from '@/components/pages/poll/Comment/commentInput'
@@ -126,7 +128,7 @@ function PollDetailContent({
   )
   const router = useRouter()
 
-  // 공유 링크의 친구 선택(?from=A|B). 선택지 라벨에 없으면 null
+  // 공유 링크의 친구 선택(?from=A~D). 선택지 라벨에 없으면 null
   const from = parseFromLabel(
     searchParams.get('from'),
     (data?.options ?? []).map((o) => o.label),
@@ -149,41 +151,45 @@ function PollDetailContent({
   }, [from, voteIdForLanding])
 
   // 투표·취소 결과를 부모 데이터에 반영 (결과 차트 · 내 선택 · 공유 문구용)
-  const handleVoteChange = useCallback((result: VoteChangeResult) => {
-    // 이 페이지에서 투표가 성사된 순간만 비교 이벤트 (취소·이미 투표한 채 진입은 제외)
-    const { from: friendPick, options } = compareRef.current
-    if (result.voted && friendPick) {
-      const mine =
-        options.find((o) => o.optionId === result.votedOptionId)?.label ?? null
-      const match = compareMatch(friendPick, mine)
-      if (match && !compareTracked.current) {
-        compareTracked.current = true
-        trackEvent('share_compare', {
-          vote_id: id ? Number(id) : undefined,
-          match,
-        })
+  const handleVoteChange = useCallback(
+    (result: VoteChangeResult) => {
+      // 이 페이지에서 투표가 성사된 순간만 비교 이벤트 (취소·이미 투표한 채 진입은 제외)
+      const { from: friendPick, options } = compareRef.current
+      if (result.voted && friendPick) {
+        const mine =
+          options.find((o) => o.optionId === result.votedOptionId)?.label ??
+          null
+        const match = compareMatch(friendPick, mine)
+        if (match && !compareTracked.current) {
+          compareTracked.current = true
+          trackEvent('share_compare', {
+            vote_id: id ? Number(id) : undefined,
+            match,
+          })
+        }
       }
-    }
-    setData((prev) => {
-      if (!prev) return prev
-      const counts = new Map(
-        result.optionCounts.map((o) => [o.optionId, o.voteCount]),
-      )
-      return {
-        ...prev,
-        hasVoted: result.voted,
-        votedOptionLabel: result.voted
-          ? (prev.options.find((o) => o.optionId === result.votedOptionId)
-              ?.label ?? null)
-          : null,
-        totalVoteCount: result.totalVoteCount,
-        options: prev.options.map((o) => ({
-          ...o,
-          voteCount: counts.get(o.optionId) ?? o.voteCount,
-        })),
-      }
-    })
-  }, [id])
+      setData((prev) => {
+        if (!prev) return prev
+        const counts = new Map(
+          result.optionCounts.map((o) => [o.optionId, o.voteCount]),
+        )
+        return {
+          ...prev,
+          hasVoted: result.voted,
+          votedOptionLabel: result.voted
+            ? (prev.options.find((o) => o.optionId === result.votedOptionId)
+                ?.label ?? null)
+            : null,
+          totalVoteCount: result.totalVoteCount,
+          options: prev.options.map((o) => ({
+            ...o,
+            voteCount: counts.get(o.optionId) ?? o.voteCount,
+          })),
+        }
+      })
+    },
+    [id],
+  )
 
   // 본인 게시글 여부 파악을 위한 profile 조회
   const profile = useAppSelector((state) => state.member.profile)
@@ -350,7 +356,8 @@ function PollDetailContent({
           ),
         }
       : null
-  const hasPick = pickShareData !== null
+  // URL 에 from 이 실제로 실린 경우에만 true (A~D 외 라벨이면 from 이 빠짐)
+  const hasPick = pickShareData !== null && pickShareData.url !== shareData.url
   const activeShareData = pickShareData ?? shareData
   const headerActions = (
     <div className="flex items-center gap-ds-3">
