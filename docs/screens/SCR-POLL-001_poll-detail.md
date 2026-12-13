@@ -52,7 +52,7 @@
 3. **VoteChart** (참여 통계)
 3-1. **친구 선택 비교** (`FriendCompare`) — `from` 이 유효하고 투표 후일 때만. 같으면 제목 `친구와 같은 선택이에요` + `친구도 {라벨} {내용}{을/를} 골랐어요`, 다르면 `친구와 다른 선택이에요` + `친구는 {라벨} {내용}{을/를} 골랐어요`. 친구 선택은 투표 전에는 공개하지 않음
 3-2. **내 선택 한 줄** `나는 {라벨} {내용}` (+ 참여 5명 이상이면 ` — N%만 고른 소수파` / `N%가 고른 다수파` / `반반으로 갈렸어요`)
-4. **공유 유도 버튼** `친구는 뭘 골랐을까? 물어보기` — 투표 후에만, 결과 아래 (헤더 공유 버튼과 같은 동작). 투표한 상태면 두 공유 버튼 모두 내 선택을 담아 공유: URL 에 `from={내 라벨}` 추가, 문구 `나는 {내용}{을/를} 골랐는데(소수파|다수파 N%|반반) 너는?` (참여 5명 미만이면 괄호 생략)
+4. **공유 유도 버튼** `친구는 뭘 골랐을까? 물어보기` — 투표 후에만, 결과 아래 (헤더 공유 버튼과 같은 동작). 투표한 상태면 두 공유 버튼 모두 내 선택을 담아 공유: URL 에 `from={내 라벨}` 추가, 문구 `나는 {내용} 골랐는데(소수파|다수파 N%|반반) 너는?` (참여 5명 미만이면 괄호 생략)
 5. **베스트 댓글 미리보기** (PreviewCommentCard) — 전체 댓글이 2개 이상일 때만. 1개면 아래 목록과 같은 댓글이 두 번 보여서 숨김
 6. **전체 댓글 (CommentDetail)** — 펼치기/시트, 댓글별 메뉴(삭제/신고/이 사용자 차단). 차단하면 화면의 그 사용자 댓글 · 대댓글을 바로 걷어내고, 이후 조회(댓글 · 대댓글 · 베스트 댓글)는 서버가 제외
 7. **같은 카테고리 인기 밸런스 (RelatedPolls, 모바일 전용 — PC 는 사이드바)**
@@ -78,7 +78,7 @@
 - 공유 시트를 닫으면 아무 동작 없음
 - 공유 미리보기 이미지는 게임별 OG 이미지(`opengraph-image.tsx`)
 - 공유 URL 에 `utm_source=share&utm_medium=native|web_share|copy` 를 붙인다(canonical 은 쿼리 없는 주소 그대로). 공유 성공 시 GA `share` 이벤트(method · item_id · location `header`|`post_vote`)
-- 측정(GA4, `lib/analytics.ts`): 투표 `vote`(source `detail`|`list`|`home`, 로그인 후 자동 제출은 `after_login`), 비로그인으로 선택지를 눌러 로그인으로 보내지면 `vote_attempt`(같은 파라미터), 댓글 `comment`(is_reply). 공유 `share` 는 `has_pick`(내 선택을 담았는지)도 전송. 공유 링크 도착 `share_landing`(`vote_id`, `from`, 유효한 `from` 일 때 마운트당 1번), 이 페이지에서 투표가 성사되면 `share_compare`(`vote_id`, `match`=친구와 같은지 true/false, 취소·이미 투표한 채 진입은 미전송). 운영 도메인에서만 전송, 앱 WebView 는 platform=app
+- 측정(GA4, `lib/analytics.ts`): 투표 `vote`(source `detail`|`list`|`home`, 로그인 후 자동 제출은 `after_login`), 비로그인으로 선택지를 눌러 로그인으로 보내지면 `vote_attempt`(같은 파라미터), 댓글 `comment`(is_reply). 공유 `share` 는 `has_pick`(내 선택을 담았는지)도 전송. 공유 링크 도착 `share_landing`(`vote_id`, `from`, 유효한 `from` 일 때 마운트당 1번), 이 페이지에서 투표가 성사되면 `share_compare`(`vote_id`, `match`=`same`|`diff`, 취소·이미 투표한 채 진입은 미전송, 마운트당 1번). 운영 도메인에서만 전송, 앱 WebView 는 platform=app
 
 ### 1. PollCard
 

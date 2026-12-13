@@ -24,7 +24,7 @@ export default function FriendCompare({
 
   if (!hasVoted) {
     return (
-      <p className="typo-label-01 mb-4 rounded-2xl bg-brand-gray-50 px-4 py-3 text-center text-brand-gray-200">
+      <p className="typo-body-c-01 mb-4 rounded-2xl bg-brand-violet-50 px-4 py-3 text-center text-primary">
         친구가 이 질문에 답했어요. 골라 보면 친구 선택을 알려 드려요
       </p>
     )
