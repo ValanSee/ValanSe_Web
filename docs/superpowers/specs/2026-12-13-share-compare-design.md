@@ -52,8 +52,8 @@
 ### 측정 (GA)
 - `share` 이벤트에 `has_pick`(true/false) 파라미터를 추가한다
 - 공유 링크(`from` 있음)로 상세에 들어오면 `share_landing` 이벤트를 보낸다 (`vote_id`, `from`)
-- 그 사람이 투표하면 기존 `vote` 이벤트에 `from_share: true`, `match: 'same'|'diff'`를 추가한다
-- 고리 지표: `share_landing` → `vote(from_share)` → `share(location=post_vote)` 비율. GA 맞춤 측정기준(`has_pick`, `from_share`, `match`) 등록은 사용자 작업
+- 그 사람이 투표하면 `share_compare` 이벤트를 보낸다 (`vote_id`, `match: 'same'|'diff'`). 공용 투표 훅(`useVoteAction`)의 `vote` 이벤트는 건드리지 않는다(계획 단계에서 변경, 12-13)
+- 고리 지표: `share_landing` → `share_compare` → `share(location=post_vote, has_pick)` 비율. GA 맞춤 측정기준(`has_pick`, `match`, `from`) 등록은 사용자 작업
 - CMS 대시보드 반영은 이번 범위에서 제외한다(데이터가 쌓인 뒤 판단)
 
 ### 문서
