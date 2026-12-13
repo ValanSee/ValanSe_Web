@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -14,6 +15,7 @@ import {
   useSearchParams,
 } from 'next/navigation'
 import { authApi } from '@/api/instance/authApi'
+import FriendCompare from '@/components/pages/poll/friendCompare'
 import PollCard, { type VoteChangeResult } from '@/components/pages/poll/pollCard'
 import PreviewCommentCard from '@/components/pages/poll/Comment/previewCommentCard'
 import CommentDetail from '@/components/pages/poll/Comment/commentDetail'
@@ -47,10 +49,13 @@ import { cn } from '@/lib/utils'
 import { DESKTOP_PAGE_COLUMN, DESKTOP_PAGE_WIDE } from '@/constants/layout'
 import { getCategoryMeta } from '@/constants/category'
 import {
+  compareMatch,
   myPickLine,
   mySharePickText,
+  parseFromLabel,
   withFromParam,
 } from '@/utils/shareCompare'
+import { trackEvent } from '@/lib/analytics'
 
 interface PollDetailPageProps {
   /** 서버에서 비로그인으로 조회한 상세. 실패 시 null → 기존처럼 클라이언트에서 조회 */
@@ -121,8 +126,41 @@ function PollDetailContent({
   )
   const router = useRouter()
 
+  // 공유 링크의 친구 선택(?from=A|B). 선택지 라벨에 없으면 null
+  const from = parseFromLabel(
+    searchParams.get('from'),
+    (data?.options ?? []).map((o) => o.label),
+  )
+  // handleVoteChange 를 안정적으로 유지하면서 최신 from·선택지를 읽기 위한 ref
+  const compareRef = useRef({ from, options: data?.options ?? [] })
+  useEffect(() => {
+    compareRef.current = { from, options: data?.options ?? [] }
+  })
+  // 공유 링크 도착 이벤트는 마운트당 1번
+  const landingTracked = useRef(false)
+  const voteIdForLanding = data?.voteId
+  useEffect(() => {
+    if (landingTracked.current || !from || voteIdForLanding === undefined)
+      return
+    landingTracked.current = true
+    trackEvent('share_landing', { vote_id: voteIdForLanding, from })
+  }, [from, voteIdForLanding])
+
   // 투표·취소 결과를 부모 데이터에 반영 (결과 차트 · 내 선택 · 공유 문구용)
   const handleVoteChange = useCallback((result: VoteChangeResult) => {
+    // 이 페이지에서 투표가 성사된 순간만 비교 이벤트 (취소·이미 투표한 채 진입은 제외)
+    const { from: friendPick, options } = compareRef.current
+    if (result.voted && friendPick) {
+      const mine =
+        options.find((o) => o.optionId === result.votedOptionId)?.label ?? null
+      const match = compareMatch(friendPick, mine)
+      if (match) {
+        trackEvent('share_compare', {
+          vote_id: id ? Number(id) : undefined,
+          match: match === 'same',
+        })
+      }
+    }
     setData((prev) => {
       if (!prev) return prev
       const counts = new Map(
@@ -142,7 +180,7 @@ function PollDetailContent({
         })),
       }
     })
-  }, [])
+  }, [id])
 
   // 본인 게시글 여부 파악을 위한 profile 조회
   const profile = useAppSelector((state) => state.member.profile)
@@ -368,6 +406,14 @@ function PollDetailContent({
       <div className="lg:flex lg:items-start lg:gap-ds-8">
         <div className="flex min-w-0 flex-col lg:flex-1 lg:gap-ds-4">
           <div className="mx-auto w-full min-w-0 max-w-xl p-4 pb-24 lg:max-w-none lg:p-0">
+            {data && !data.hasVoted && (
+              <FriendCompare
+                from={from}
+                myLabel={null}
+                hasVoted={false}
+                options={statOptions}
+              />
+            )}
             {data && (
               <PollCard
                 // 재조회 후 hasVoted·득표 수로 내부 state 를 다시 초기화
@@ -402,6 +448,14 @@ function PollDetailContent({
                 setShowStatsAction={setShowStats}
                 locked={statsLocked}
                 loginHref={postLoginReturnPath}
+              />
+            )}
+            {data && data.hasVoted && (
+              <FriendCompare
+                from={from}
+                myLabel={data.votedOptionLabel}
+                hasVoted
+                options={statOptions}
               />
             )}
             {/* 투표 직후가 공유 의향이 가장 높은 순간 → 결과 아래 공유 유도 */}
