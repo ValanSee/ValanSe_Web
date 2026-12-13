@@ -138,6 +138,8 @@ function PollDetailContent({
   })
   // 공유 링크 도착 이벤트는 마운트당 1번
   const landingTracked = useRef(false)
+  // 비교 이벤트도 마운트당 1번 (취소 후 재투표·A→B 전환 중복 방지)
+  const compareTracked = useRef(false)
   const voteIdForLanding = data?.voteId
   useEffect(() => {
     if (landingTracked.current || !from || voteIdForLanding === undefined)
@@ -154,10 +156,11 @@ function PollDetailContent({
       const mine =
         options.find((o) => o.optionId === result.votedOptionId)?.label ?? null
       const match = compareMatch(friendPick, mine)
-      if (match) {
+      if (match && !compareTracked.current) {
+        compareTracked.current = true
         trackEvent('share_compare', {
           vote_id: id ? Number(id) : undefined,
-          match: match === 'same',
+          match,
         })
       }
     }
