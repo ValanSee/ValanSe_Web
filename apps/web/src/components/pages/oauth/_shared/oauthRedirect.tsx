@@ -21,7 +21,7 @@ export type OAuthLoginAction = (dispatch: AppDispatch) => Promise<void>
 
 type OAuthRedirectProps = {
   /** analytics method 값 */
-  method: 'kakao' | 'apple'
+  method: 'kakao' | 'apple' | 'test'
   /** 콜백에서 로그인 요청과 로그인 후 복귀 경로(state)를 꺼낸다. 로그인할 값이 없으면 login 은 null */
   readCallback: () => { login: OAuthLoginAction | null; state: string | null }
 }
