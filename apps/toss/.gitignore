@@ -1,0 +1,4 @@
+# vite 결과물 · ait 업로드 번들
+dist
+*.ait
+.env

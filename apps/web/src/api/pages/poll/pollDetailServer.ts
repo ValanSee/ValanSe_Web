@@ -8,30 +8,10 @@ import type {
   Comment,
   CommentsResponse,
 } from '@/api/comment/commentApi'
+import type { PollDetail } from '@valanse/api/endpoints/poll'
 
-export interface PollOption {
-  optionId: number
-  content: string
-  imageUrl: string | null
-  voteCount: number
-  label: string
-}
-
-export interface PollDetail {
-  voteId: number
-  title: string
-  content: string | null
-  category: string
-  creatorNickname: string
-  /** 작성자 회원 ID — 차단에 사용 (서버 미배포 시 없음) */
-  authorId?: number | null
-  creatorTitle: string | null
-  createdAt: string
-  totalVoteCount: number
-  options: PollOption[]
-  hasVoted: boolean
-  votedOptionLabel: string | null
-}
+// 타입 단일 출처: packages/api/src/endpoints/poll.ts
+export type { PollDetail, PollOption } from '@valanse/api/endpoints/poll'
 
 export type PollDetailResult = ServerFetchResult<PollDetail>
 
