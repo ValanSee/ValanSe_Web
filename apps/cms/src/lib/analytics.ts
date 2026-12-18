@@ -1,9 +1,4 @@
-import { api } from './api'
-import type { MauResponse } from '@/types/analytics'
+// 단일 출처: packages/api/src/endpoints/admin/analytics.ts
+import '@/lib/api'
 
-export async function fetchMau(yearMonth: string): Promise<MauResponse> {
-  const res = await api.get<MauResponse>('/admin/analytics/mau', {
-    params: { yearMonth },
-  })
-  return res.data
-}
+export * from '@valanse/api/endpoints/admin/analytics'

@@ -1,28 +1,7 @@
-import { api } from './api'
-import type { DailyVoteAdminItem, VotePreview } from '@/types/dailyVote'
+// 요청 함수 단일 출처: packages/api/src/endpoints/admin/dailyVotes.ts
+import '@/lib/api'
 
-export async function fetchAdminDailyVotes(
-  from: string,
-  to: string,
-): Promise<DailyVoteAdminItem[]> {
-  const res = await api.get<DailyVoteAdminItem[]>('/admin/daily-votes', {
-    params: { from, to },
-  })
-  return res.data
-}
-
-export async function reserveDailyVote(date: string, voteId: number) {
-  await api.put(`/admin/daily-votes/${date}`, { voteId })
-}
-
-export async function cancelDailyVote(date: string) {
-  await api.delete(`/admin/daily-votes/${date}`)
-}
-
-export async function fetchVotePreview(voteId: number): Promise<VotePreview> {
-  const res = await api.get<VotePreview>(`/votes/${voteId}`)
-  return res.data
-}
+export * from '@valanse/api/endpoints/admin/dailyVotes'
 
 /** 오늘 날짜(KST) yyyy-MM-dd — 브라우저 로컬 날짜가 아니라 한국 기준 */
 export function todayKst(): string {

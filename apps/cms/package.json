@@ -6,11 +6,13 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google-analytics/data": "^7.3.0",
     "@google-cloud/storage": "^8.4.0",
+    "@valanse/api": "workspace:*",
     "axios": "^1.9.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.525.0",
