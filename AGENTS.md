@@ -243,6 +243,10 @@ refactor/match-list
 - **shadcn**: `src/components/ui/`는 빌딩 블록. 페이지에서는 `common/` 래퍼를 통해 import.
 - **아이콘**: `@iconify/react` 대신 `@/components/ui/icon` 의 `Icon` 을 쓴다 (미리 묶은 아이콘 데이터로 서버 렌더·외부 요청 없음). 새 아이콘을 추가하면 `pnpm --filter valanse-web icons:bundle` 로 `src/constants/iconBundle.json` 을 다시 생성해 함께 커밋.
 
+### API Convention
+
+- **API 요청 함수 · 응답 타입은 `packages/api`(`@valanse/api`)에서만 고친다.** `apps/web/src/api/*` · `apps/web/src/types/*` · `apps/cms/src/lib/*` · `apps/cms/src/types/*` 의 해당 파일은 패키지를 다시 내보내는 스텁이라, 옛 위치를 고치면 덮어써지거나 충돌한다. 새 API 는 패키지에 추가하고 필요하면 앱 쪽 스텁만 만든다. 변경 시 `pnpm test`(회귀 테스트) 통과 확인.
+
 ### JSX Style
 
 컴포넌트 안에서 JSX 조각을 **이름 있는 변수로 분리**한 뒤 `return`에서 조립합니다.
