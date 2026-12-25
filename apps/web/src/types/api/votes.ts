@@ -27,6 +27,8 @@ export type MineVoteItem = {
   totalVoteCount: number
   createdAt: string
   options: MineVoteOption[]
+  /** 작성자 닉네임. `/votes/mine/voted` 에만 온다 */
+  creatorNickname?: string | null
 }
 
 /** `/votes/mine/*` 페이지 엔벨로프 응답 */
