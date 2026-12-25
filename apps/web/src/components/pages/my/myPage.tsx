@@ -19,6 +19,10 @@ import {
   fetchTitlesThunk,
 } from '@/store/thunks/memberThunks'
 import { logoutThunk } from '@/store/thunks/authThunks'
+import {
+  fetchMemberSummary,
+  type MemberActivitySummary,
+} from '@/api/member/member'
 import { entryHrefWithRedirect } from '@/utils/authRedirect'
 import { cn } from '@/lib/utils'
 import { isAppWebView } from '@/lib/analytics'
@@ -61,6 +65,8 @@ function MyPage() {
   // 조회 실패 시에만 '-P' · '미장착' 대체 문구. 그 전에는 같은 크기의 스켈레톤
   const [pointFailed, setPointFailed] = useState(false)
   const [titlesFailed, setTitlesFailed] = useState(false)
+  // 활동 개수. undefined = 불러오는 중, null = 실패
+  const [summary, setSummary] = useState<MemberActivitySummary | null>()
 
   useEffect(() => {
     if (!mypageData) {
@@ -83,6 +89,12 @@ function MyPage() {
     if (!titles)
       void dispatch(fetchTitlesThunk()).catch(() => setTitlesFailed(true))
   }, [dispatch, titles])
+
+  useEffect(() => {
+    fetchMemberSummary()
+      .then(setSummary)
+      .catch(() => setSummary(null))
+  }, [])
 
   // loading.tsx 와 같은 마이 스켈레톤을 이어 보여준다 (모바일 · PC 공통)
   if (!mypageData) return mySkeletonFor('/my')
@@ -145,9 +157,23 @@ function MyPage() {
       {/* 활동 요약 (Figma 3열 stats 카드) */}
       <section className="px-5 pb-4">
         <div className="grid grid-cols-3 divide-x divide-brand-gray-75 rounded-2xl border border-brand-gray-75 bg-card py-4">
-          <StatCell label="내 게임" href="/my/created" />
-          <StatCell label="투표한 게임" href="/my/voted" />
-          <StatCell label="작성한 댓글" href="/my/comment" />
+          <StatCell
+            label="내 게임"
+            href="/my/created"
+            count={
+              summary === undefined ? undefined : summary?.createdVoteCount
+            }
+          />
+          <StatCell
+            label="투표한 게임"
+            href="/my/voted"
+            count={summary === undefined ? undefined : summary?.votedVoteCount}
+          />
+          <StatCell
+            label="작성한 댓글"
+            href="/my/comment"
+            count={summary === undefined ? undefined : summary?.commentCount}
+          />
         </div>
       </section>
 
@@ -246,14 +272,29 @@ function MyPage() {
   )
 }
 
-function StatCell({ label, href }: { label: string; href: string }) {
+function StatCell({
+  label,
+  href,
+  count,
+}: {
+  label: string
+  href: string
+  /** undefined = 불러오는 중(스켈레톤), null = 실패('-') */
+  count: number | null | undefined
+}) {
   return (
     <Link
       href={href}
       className="flex flex-col items-center justify-center gap-1"
     >
       <span className="typo-body-c-01 text-brand-gray-100">{label}</span>
-      <span className="typo-title-02 text-foreground">-</span>
+      {count === undefined ? (
+        <TextSkeleton className="h-6 w-8" />
+      ) : (
+        <span className="typo-title-02 text-foreground">
+          {count === null ? '-' : count.toLocaleString()}
+        </span>
+      )}
     </Link>
   )
 }

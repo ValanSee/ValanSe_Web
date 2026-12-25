@@ -15,6 +15,14 @@ export type AnalyticsEventName =
   | 'onboarding_complete'
   | 'comment'
   | 'create_vote'
+  /** 글쓰기 폼에서 첫 입력·주제 선택·이미지 선택 시 1회 */
+  | 'create_start'
+  /** 글쓰기 '완료'를 탭한 경우 (valid·missing 파라미터) */
+  | 'create_submit'
+  /** 글쓰기 업로드가 실패한 경우 (status 파라미터) */
+  | 'create_fail'
+  /** 투표 결과 아래 '밸런스 게임 만들기' 카드 클릭 (vote_id) */
+  | 'create_cta_click'
   /** 투표 누적 후 앱에 네이티브 리뷰 창을 요청 (utils/storeReview.ts) */
   | 'store_review_prompt'
   /** 마이 탭 '앱 평가하기'로 스토어 리뷰 화면을 연 경우 */

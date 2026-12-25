@@ -82,6 +82,19 @@ export const fetchMemberMypage = async () => {
   }
 }
 
+/** 마이 화면 활동 개수. 활동이 없으면 0 으로 온다 */
+export type MemberActivitySummary = {
+  createdVoteCount: number
+  votedVoteCount: number
+  commentCount: number
+}
+
+export const fetchMemberSummary = async () => {
+  const response =
+    await authApi.get<MemberActivitySummary>('/member/me/summary')
+  return response.data
+}
+
 // TODO : 닉네임 체크 응답 타입 정리
 export const checkNickname = async (nickname: string) => {
   try {

@@ -501,6 +501,27 @@ function PollDetailContent({
                 친구는 뭘 골랐을까? 물어보기
               </Button>
             )}
+            {/* 투표 직후 '나도 만들어볼까' 유도 → 글쓰기 진입 */}
+            {data && data.hasVoted && (
+              <Link
+                href="/create?from=poll"
+                onClick={() =>
+                  trackEvent('create_cta_click', { vote_id: data.voteId })
+                }
+                className="mb-4 flex items-center gap-3 rounded-2xl border border-brand-gray-75 bg-card px-5 py-4"
+              >
+                <Icon icon="tabler:pencil-plus" width={24} aria-hidden />
+                <span className="flex flex-1 flex-col">
+                  <span className="typo-body-c-02 text-brand-gray-200">
+                    나도 이런 고민 있다면?
+                  </span>
+                  <span className="typo-label-02 text-foreground">
+                    밸런스 게임 만들기
+                  </span>
+                </span>
+                <Icon icon="tabler:chevron-right" width={20} aria-hidden />
+              </Link>
+            )}
             {/*
               로그인 사용자의 hasVoted 동기화 전: 결과 토글 + 공유 버튼 자리를 같은 크기로 미리 잡아
               동기화 후 '이미 투표함'이면 아래 댓글이 밀리지 않게. 미투표로 밝혀지면 자리만 빠진다.
@@ -527,6 +548,16 @@ function PollDetailContent({
                 >
                   <span className="invisible">
                     친구는 뭘 골랐을까? 물어보기
+                  </span>
+                </div>
+                <div className="mb-4 flex animate-pulse items-center gap-3 rounded-2xl border border-transparent bg-brand-gray-50 px-5 py-4">
+                  <span className="flex flex-1 flex-col">
+                    <span className="typo-body-c-02 invisible">
+                      나도 이런 고민 있다면?
+                    </span>
+                    <span className="typo-label-02 invisible">
+                      밸런스 게임 만들기
+                    </span>
                   </span>
                 </div>
               </div>
