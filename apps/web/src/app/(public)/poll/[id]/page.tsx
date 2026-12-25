@@ -12,6 +12,7 @@ import { getCategoryMeta } from '@/constants/category'
 import { BASE_OPEN_GRAPH, SITE_NAME, SITE_URL } from '@/constants/seo'
 import { JsonLd } from '@/components/_shared/jsonLd'
 import type { PollDetail } from '@/api/pages/poll/pollDetailServer'
+import { MIN_VOTES_FOR_SUMMARY } from '@/utils/pollLeader'
 
 type Props = {
   params: Promise<{ id: string }>
@@ -25,9 +26,8 @@ function truncate(text: string, max: number) {
 }
 
 // AI 검색·검색 스니펫이 인용할 수 있도록 결과를 문장으로 (예: "41명 참여 · 마라탕 41% · 피자 29%")
-// 화면 UI 는 그대로(투표 후 공개) — 메타·JSON-LD 에만 사용
-// 표본이 너무 작으면 "1명 참여 · 100%" 처럼 의미 없는 수치가 되므로 생략
-const MIN_VOTES_FOR_SUMMARY = 5
+// 비율은 메타·JSON-LD 에만 쓴다. 화면은 투표 전에는 1위 답만 보여 주고(PollCard), 비율은 투표 후 공개
+// 표본이 작으면 생략 (기준은 utils/pollLeader 의 MIN_VOTES_FOR_SUMMARY 공용)
 
 function summarizeResults({ totalVoteCount, options }: PollDetail) {
   if (totalVoteCount < MIN_VOTES_FOR_SUMMARY) return undefined

@@ -6,9 +6,12 @@
 export function PollOptionsSkeleton({
   hasImages,
   options,
+  leaderText,
 }: {
   hasImages: boolean
   options: { content: string }[]
+  /** 투표 전 1위 답 문구 — 미투표로 밝혀졌을 때 그 줄이 생기며 밀리지 않게 자리만 잡는다 */
+  leaderText?: string | null
 }) {
   return (
     <div data-poll-options-skeleton aria-hidden>
@@ -40,8 +43,13 @@ export function PollOptionsSkeleton({
             ))}
           </div>
         )}
-        <div className="typo-label-03 w-20 rounded bg-brand-gray-50">
-          <span className="invisible">0명 참여 중</span>
+        <div className="flex flex-col gap-1">
+          <div className="typo-label-03 w-20 rounded bg-brand-gray-50">
+            <span className="invisible">0명 참여 중</span>
+          </div>
+          {leaderText && (
+            <p className="typo-body-c-02 invisible">{leaderText}</p>
+          )}
         </div>
       </div>
     </div>
