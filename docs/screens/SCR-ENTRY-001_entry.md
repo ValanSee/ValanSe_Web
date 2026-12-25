@@ -9,7 +9,7 @@
 | 경로 | `/entry` |
 | 인증 필요 | ✗ |
 | 작성일 | 2026-05-16 |
-| 최종 수정일 | 2026-11-02 |
+| 최종 수정일 | 2026-12-13 |
 
 ## 🎯 화면 목적
 
@@ -27,9 +27,10 @@
 1. **상단 헤더** — 뒤로가기 버튼(`Header showBackButton`). 막다른 길 방지용
 2. **로고/일러스트** (TODO: 디자인 확인)
 3. **서비스 소개 카피**
-4. **카카오 로그인 버튼** (KakaoLoginButton) — 위에 "⚡ 30초면 회원가입 완료!" 말풍선 (꼬리가 버튼을 가리킴)
-5. **Apple 로그인 버튼** (AppleLoginButton) — 카카오 버튼과 같은 크기의 검은 버튼. Android 앱 WebView 에서는 숨김
-6. **로그인 없이 둘러보기** 링크 → `/`
+4. **글쓰기 안내 문구** (CreateLoginHint) — `redirect` 가 `/create`·`/create?…`·`/create/…` 일 때만 로그인 버튼 묶음 맨 위(말풍선 위)에 "밸런스 게임을 만들려면 로그인이 필요해요" 한 줄 표시 (`typo-body-b-02 text-brand-gray-200`). `/entry` 직접 진입이나 다른 redirect(`/my` 등)에는 없음. `useSearchParams` 사용으로 자체 `Suspense` 로 감쌈
+5. **카카오 로그인 버튼** (KakaoLoginButton) — 위에 "⚡ 30초면 회원가입 완료!" 말풍선 (꼬리가 버튼을 가리킴)
+6. **Apple 로그인 버튼** (AppleLoginButton) — 카카오 버튼과 같은 크기의 검은 버튼. Android 앱 WebView 에서는 숨김
+7. **로그인 없이 둘러보기** 링크 → `/`
 
 ### PC 레이아웃 (`lg` ≥ 1024px)
 
