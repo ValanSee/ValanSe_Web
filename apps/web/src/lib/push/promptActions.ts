@@ -1,5 +1,6 @@
-import type { PushSettings, PushSettingsUpdated } from '@/api/push'
-import { buildConsentToast } from './consentToast'
+import type { PushSettings } from '@/api/push'
+import { PERMISSION_NOTICE } from './settingsModel'
+import type { PushPermission } from './usePushPermission'
 import { shouldShowDailyPrompt, type DailyPromptState } from './promptPolicy'
 
 export interface DecideDailyDeps {
@@ -29,31 +30,18 @@ export async function decideDailyPrompt(
   }
 }
 
-export interface AcceptDailyDeps {
-  updateSettings: (
-    token: string,
-    patch: { daily: true },
-  ) => Promise<Pick<PushSettingsUpdated, 'dailyChangedAt'>>
-  requestPermission: () => void
+export interface OptinStatusDeps {
+  track: (kind: 'daily' | 'comment', result: 'denied') => void
   toast: (message: string) => void
 }
 
-/** [받기]: 서버 설정을 먼저 저장하고, 성공하면 앱에 권한을 요청한다. 성공 여부를 돌려준다 */
-export async function acceptDailyPrompt(
-  token: string,
-  deps: AcceptDailyDeps,
-): Promise<boolean> {
-  try {
-    const res = await deps.updateSettings(token, { daily: true })
-    deps.requestPermission()
-    // 동의 기록 고지: 서버가 시각을 안 주면 지금(KST 날짜)으로 대신한다
-    deps.toast(
-      buildConsentToast(true, res.dailyChangedAt ?? new Date().toISOString()),
-    )
-    return true
-  } catch (e) {
-    console.warn('[push] 매일 알림 설정 저장 실패', e)
-    deps.toast('알림 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요')
-    return false
-  }
+/** [받기] 뒤 앱이 알려 준 권한 결과: 거절이면 측정하고 휴대폰 설정 안내를 띄운다 */
+export function handleOptinStatus(
+  kind: 'daily' | 'comment',
+  permission: PushPermission,
+  deps: OptinStatusDeps,
+) {
+  if (permission !== 'denied') return
+  deps.track(kind, 'denied')
+  deps.toast(PERMISSION_NOTICE)
 }

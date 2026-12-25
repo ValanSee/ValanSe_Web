@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { LOGIN_NEEDED } from './dailyConsent'
 import {
   buildNotificationSettingsView,
   resolveIsMember,
@@ -174,6 +175,21 @@ describe('토글 처리', () => {
       '이 기기는 회원 계정에 연결돼 있어요. 로그인하면 설정할 수 있어요',
     )
   })
+
+  it('댓글_토글도_403이면_로그인_안내', async () => {
+    const toast = vi.fn()
+    await toggleNotificationSetting(
+      { token: 'tok', key: 'comment', next: true, settings: memberSettings },
+      {
+        updateSettings: async () => {
+          throw { response: { status: 403 } }
+        },
+        requestPermission: vi.fn(),
+        toast,
+      },
+    )
+    expect(toast).toHaveBeenCalledWith(LOGIN_NEEDED)
+  })
 })
 
 describe('회원 여부 판단', () => {
@@ -195,6 +211,19 @@ describe('회원 여부 판단', () => {
 })
 
 describe('조회 실패 상태', () => {
+  it('조회가_403이면_재시도_없는_로그인_안내', () => {
+    const view = buildNotificationSettingsView({
+      isApp: true,
+      isMember: false,
+      hasToken: true,
+      permission: 'granted',
+      settings: null,
+      loadFailed: true,
+      loadForbidden: true,
+    })
+    expect(view.kind).toBe('login-needed')
+  })
+
   it('설정이_없고_실패했으면_error', () => {
     const view = buildNotificationSettingsView({
       isApp: true,

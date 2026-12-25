@@ -10,7 +10,8 @@ import {
   onNativePush,
   requestPushPermission,
 } from '@/lib/push/bridge'
-import { acceptDailyPrompt, decideDailyPrompt } from '@/lib/push/promptActions'
+import { saveDailyConsent } from '@/lib/push/dailyConsent'
+import { decideDailyPrompt, handleOptinStatus } from '@/lib/push/promptActions'
 import { subscribePushPromptTrigger } from '@/lib/push/promptEvents'
 import {
   markCommentPromptShown,
@@ -100,12 +101,11 @@ export function PushPromptHost() {
     // 받기 뒤 앱이 알려 주는 권한 결과를 측정한다
     const offStatus = onNativePush((detail) => {
       if (detail.kind !== 'status' || !pendingOptin.current) return
-      if (detail.permission === 'denied') {
-        trackEvent('push_optin', {
-          kind: pendingOptin.current,
-          result: 'denied',
-        })
-      }
+      // OS 권한이 이미 거절이면 시스템 창이 안 뜨므로 휴대폰 설정 안내를 띄운다
+      handleOptinStatus(pendingOptin.current, detail.permission, {
+        track: (kind, result) => trackEvent('push_optin', { kind, result }),
+        toast: (message) => toast(message),
+      })
       pendingOptin.current = null
     })
     return () => {
@@ -116,7 +116,8 @@ export function PushPromptHost() {
   }, [show])
 
   const handleLater = () => {
-    if (!kindRef.current) return
+    // 저장 중에는 X·바깥 탭으로 닫혀 '나중에'가 기록되지 않게 막는다
+    if (!kindRef.current || busy) return
     trackEvent('push_optin', { kind, result: 'later' })
     if (kind === 'daily') recordDailyPromptLater(Date.now())
     close()
@@ -125,9 +126,9 @@ export function PushPromptHost() {
   const handleAccept = async () => {
     if (!kindRef.current || busy) return
     const current = kind
-    trackEvent('push_optin', { kind: current, result: 'accept' })
     pendingOptin.current = current
     if (current === 'comment') {
+      trackEvent('push_optin', { kind: current, result: 'accept' })
       requestPushPermission()
       close()
       return
@@ -138,14 +139,16 @@ export function PushPromptHost() {
       return
     }
     setBusy(true)
-    const ok = await acceptDailyPrompt(token, {
+    const ok = await saveDailyConsent(token, true, {
       updateSettings: updatePushSettings,
       requestPermission: requestPushPermission,
       toast: (message) => toast(message),
     })
     setBusy(false)
-    if (ok) close()
-    else pendingOptin.current = null
+    if (ok) {
+      trackEvent('push_optin', { kind: current, result: 'accept' })
+      close()
+    } else pendingOptin.current = null
   }
 
   return (

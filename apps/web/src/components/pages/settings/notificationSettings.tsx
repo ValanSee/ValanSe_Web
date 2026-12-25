@@ -14,6 +14,7 @@ import {
   requestPushPermission,
   requestPushStatus,
 } from '@/lib/push/bridge'
+import { LOGIN_NEEDED } from '@/lib/push/dailyConsent'
 import { readSavedPushToken } from '@/lib/push/registrar'
 import {
   buildNotificationSettingsView,
@@ -79,6 +80,11 @@ export function NotificationSettingsView({
           </button>
         </div>
       )}
+      {view.kind === 'login-needed' && (
+        <p className="typo-body-b-01 px-5 py-6 text-brand-gray-200">
+          {LOGIN_NEEDED}
+        </p>
+      )}
       {view.kind === 'ready' && (
         <>
           {view.showPermissionNotice && (
@@ -121,6 +127,7 @@ export default function NotificationSettings() {
   const [token, setToken] = useState<string | null>(null)
   const [hasAccessToken, setHasAccessToken] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [loadForbidden, setLoadForbidden] = useState(false)
   // 조회 세대: 바뀐 뒤에 도착한 이전 토글 응답이 새 상태를 덮지 않게
   const epochRef = useRef(0)
   const [reloadCount, setReloadCount] = useState(0)
@@ -154,6 +161,7 @@ export default function NotificationSettings() {
     epochRef.current += 1
     setSettings(null)
     setLoadFailed(false)
+    setLoadForbidden(false)
     setBusyKey(null)
     if (!isApp || !token || memberStatus === 'pending') return
     let cancelled = false
@@ -162,8 +170,12 @@ export default function NotificationSettings() {
         if (!cancelled) setSettings(s)
       })
       .catch((e) => {
-        console.warn('[push] 알림 설정 조회 실패', e)
-        if (!cancelled) setLoadFailed(true)
+        const status = (e as { response?: { status?: number } })?.response
+          ?.status
+        if (status !== 403) console.warn('[push] 알림 설정 조회 실패', e)
+        if (cancelled) return
+        setLoadFailed(true)
+        setLoadForbidden(status === 403)
       })
     return () => {
       cancelled = true
@@ -199,6 +211,7 @@ export default function NotificationSettings() {
     permission,
     settings,
     loadFailed,
+    loadForbidden,
   })
   // 마운트 전에는 앱 여부를 몰라 '앱이 아님' 안내가 깜빡이지 않게 비워 둔다
   if (!mounted)

@@ -164,7 +164,7 @@
 
 **사용자 액션**
 
-- "받기" → `PUT /push/settings {daily:true}` 저장 후 앱에 알림 권한 요청 → 토스트 "YYYY.MM.DD 발란세 매일 알림 수신에 동의했어요" (날짜는 응답 `dailyChangedAt`, KST). 저장 실패 시 시트는 유지하고 실패 토스트
+- "받기" → `PUT /push/settings {daily:true}` 저장 후 앱에 알림 권한 요청 → 토스트 "YYYY.MM.DD 발란세 매일 알림 수신에 동의했어요" (날짜는 응답 `dailyChangedAt`, KST). 저장 실패 시 시트는 유지하고 실패 토스트(403 은 로그인 안내). 저장 중에는 X·바깥 탭으로 닫히지 않고, 측정 `push_optin accept` 는 저장 성공 뒤에 보낸다. 이미 OS 권한이 거절 상태면 토스트 `휴대폰 설정에서 알림을 켜 주세요` (댓글 안내 [받기]도 동일)
 - "나중에" → 닫고 7일 뒤 재노출 대상
 
 **GA**: `push_optin` (`kind=daily`, `result=accept|later|denied`)
