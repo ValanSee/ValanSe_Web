@@ -15,6 +15,7 @@ import { appleLogin, login } from '@/api/auth'
 import { requestTestLogin } from '@/api/testLogin'
 import { claimAnonymousVotes } from '@/api/votes'
 import { getAnonId } from '@/utils/anonId'
+import { clearCreateDraft } from '@/utils/createDraft'
 import { AppleLoginRequest, LoginResponse } from '@/types/api/auth'
 
 const CLAIM_TIMEOUT_MS = 3000
@@ -97,6 +98,8 @@ export const logoutThunk = () => async (dispatch: AppDispatch) => {
     dispatch(logout())
     dispatch(resetMember())
     clearTokens()
+    // 직접 로그아웃·탈퇴 때만 지운다 (세션 만료로 재로그인할 때는 작성 중 글을 살린다)
+    clearCreateDraft()
   }
 }
 
@@ -109,4 +112,6 @@ export const clearSession = () => (dispatch: AppDispatch) => {
   dispatch(logout())
   dispatch(resetMember())
   clearTokens()
+  // 직접 로그아웃·탈퇴 때만 지운다 (세션 만료로 재로그인할 때는 작성 중 글을 살린다)
+  clearCreateDraft()
 }
