@@ -17,7 +17,15 @@ import HorizontalScroll from '@/components/_shared/horizontalScroll'
 import { useVoteAction } from '@/hooks/utils/useVoteAction'
 import { cn } from '@/lib/utils'
 import { trackEvent } from '@/lib/analytics'
+import { getPollLeader, type PollLeader } from '@/utils/pollLeader'
 import { PollOptionsSkeleton } from './pollOptionsSkeleton'
+
+function toLeaderText(leader: PollLeader) {
+  if (!leader) return null
+  return leader.type === 'leader'
+    ? `지금까지 가장 많이 고른 답은 ‘${leader.content}’`
+    : '지금은 답이 팽팽하게 갈려요'
+}
 
 /** 투표·취소 반영 후의 결과 (부모 데이터 갱신용) */
 export type VoteChangeResult = {
@@ -110,6 +118,15 @@ function PollCard({
   const [localTotalParticipants, setLocalTotalParticipants] =
     useState(totalParticipants)
   const [pendingClaimRunning, setPendingClaimRunning] = useState(false)
+  const leaderText = toLeaderText(
+    getPollLeader(
+      localOptions.map((o) => ({
+        content: o.content,
+        voteCount: o.vote_count,
+      })),
+      localTotalParticipants,
+    ),
+  )
   const onVoteChangeRef = useRef(onVoteChange)
   onVoteChangeRef.current = onVoteChange
 
@@ -377,11 +394,23 @@ function PollCard({
               </div>
             )}
 
-            <div className="typo-label-03 text-primary">
-              {localTotalParticipants.toLocaleString()}명 참여 중
+            <div className="flex flex-col gap-1">
+              <div className="typo-label-03 text-primary">
+                {localTotalParticipants.toLocaleString()}명 참여 중
+              </div>
+              {/* 투표 전 1위 답만 공개 — 비율은 투표 후. 본문 텍스트라 검색·AI 답변이 인용할 수 있다 */}
+              {!voted && leaderText && (
+                <p className="typo-body-c-02 text-brand-gray-200">
+                  {leaderText}
+                </p>
+              )}
             </div>
           </div>
-          <PollOptionsSkeleton hasImages={hasImages} options={localOptions} />
+          <PollOptionsSkeleton
+            hasImages={hasImages}
+            options={localOptions}
+            leaderText={leaderText}
+          />
         </div>
       </article>
     </>
