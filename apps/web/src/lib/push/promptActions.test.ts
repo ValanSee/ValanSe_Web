@@ -20,6 +20,21 @@ describe('받기 처리', () => {
     )
   })
 
+  it('dailyChangedAt이_없어도_동의_토스트는_지금_날짜로_띄운다', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-25T16:00:00Z')) // KST 12-26 01:00
+    const toast = vi.fn()
+    await acceptDailyPrompt('tok', {
+      updateSettings: async () => ({ dailyChangedAt: null }),
+      requestPermission: () => {},
+      toast,
+    })
+    vi.useRealTimers()
+    expect(toast).toHaveBeenCalledWith(
+      '2026.12.26 발란세 매일 알림 수신에 동의했어요',
+    )
+  })
+
   it('설정_저장이_실패하면_권한을_요청하지_않는다', async () => {
     const requestPermission = vi.fn()
     const toast = vi.fn()

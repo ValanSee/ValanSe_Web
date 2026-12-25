@@ -46,9 +46,10 @@ export async function acceptDailyPrompt(
   try {
     const res = await deps.updateSettings(token, { daily: true })
     deps.requestPermission()
-    if (res.dailyChangedAt) {
-      deps.toast(buildConsentToast(true, res.dailyChangedAt))
-    }
+    // 동의 기록 고지: 서버가 시각을 안 주면 지금(KST 날짜)으로 대신한다
+    deps.toast(
+      buildConsentToast(true, res.dailyChangedAt ?? new Date().toISOString()),
+    )
     return true
   } catch (e) {
     console.warn('[push] 매일 알림 설정 저장 실패', e)
