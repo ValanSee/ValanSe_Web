@@ -27,6 +27,7 @@ import type { DailyVoteToday } from '@/types/dailyVote'
 import { useReportedContent } from '@/hooks/utils/useReportedContent'
 import { useAttendedToday } from '@/hooks/utils/useAttendedToday'
 import AttendanceEntryLink from '@/components/_shared/attendanceEntryLink'
+import NotificationEntryLink from '@/components/_shared/notificationEntryLink'
 import HomeVoteCard from './homeVoteCard'
 import TodayBalanceCard from './todayBalanceCard'
 import YesterdayResultStrip from './yesterdayResultStrip'
@@ -371,9 +372,14 @@ const MainPage = ({
             priority
           />
         }
-        // 비로그인은 아이콘을 그리지 않는다 (SSR 마크업 동일 유지)
+        // 출석 아이콘은 로그인만, 알림 벨은 앱에서만 — 둘 다 마운트 후에 그려 SSR 마크업을 같게 유지
         trailing={
-          isLoggedIn ? <AttendanceEntryLink attended={attendedToday} /> : null
+          <div className="flex items-center">
+            <NotificationEntryLink />
+            {isLoggedIn ? (
+              <AttendanceEntryLink attended={attendedToday} />
+            ) : null}
+          </div>
         }
       />
 
