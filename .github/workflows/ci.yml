@@ -64,9 +64,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [valanse-web, valanse-cms]
+        app: [valanse-web, valanse-cms, valanse-toss]
     env:
       NEXT_PUBLIC_BASE_URL: https://example.invalid
+      VITE_API_BASE_URL: https://example.invalid
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
