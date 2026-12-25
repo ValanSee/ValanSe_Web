@@ -40,10 +40,7 @@ describe('푸시 브리지', () => {
       1,
       '{"type":"push:requestPermission"}',
     )
-    expect(postMessage).toHaveBeenNthCalledWith(
-      2,
-      '{"type":"push:getStatus"}',
-    )
+    expect(postMessage).toHaveBeenNthCalledWith(2, '{"type":"push:getStatus"}')
   })
 
   it('nativePush_이벤트를_콜백으로_전달', () => {
