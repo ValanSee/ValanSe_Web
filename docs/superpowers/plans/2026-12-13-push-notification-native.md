@@ -15,6 +15,9 @@
   - 웹 → 앱: `{"type":"push:requestPermission"}`, `{"type":"push:getStatus"}`
   - 앱 → 웹: `window.dispatchEvent(new CustomEvent('nativePush', { detail }))`, `detail` = `{ "kind":"token", "token":string, "platform":"android"|"ios" }` 또는 `{ "kind":"status", "permission":"granted"|"denied"|"undetermined" }`
 - 앱 → 웹 `token`은 브리지 준비(`__BRIDGE_READY__`) 뒤, 그리고 `onTokenRefresh` 때마다 보낸다. 권한이 없어도 토큰은 발급·전달한다(Android는 권한 없이 토큰 발급 가능, iOS는 `registerDeviceForRemoteMessages` 후).
+- `push:getStatus` 요청에는 권한 상태(`status`)와 함께 현재 토큰(`token`)도 다시 보낸다 — 웹이 마운트 전에 온 토큰을 놓치기 때문 (RW5).
+- 알림 탭 이동은 전체 페이지 로드(WebView source uri 변경)로 한다 — 웹의 `push_open` 측정이 마운트 시점에 돈다 (RW7).
+- `window.__NATIVE_PUSH__ = true`는 콘텐츠 로드 전에 주입한다(`injectedJavaScriptBeforeContentLoaded`) — 웹은 마운트 때 한 번만 확인한다.
 - 알림 탭: FCM data `link`(예: `/?from=push&type=daily`, `/poll/12?from=push&type=comment`)를 `https://valanse.kr{link}`로 WebView 이동. `link`가 `/`로 시작하지 않으면 무시(외부 URL 금지). 꺼진 상태 → `getInitialNotification`, 백그라운드 → `onNotificationOpenedApp`. 포그라운드 `onMessage`는 표시하지 않는다.
 - Android: `POST_NOTIFICATIONS` 권한(API 33+), 알림 채널 기본값, 상태바 단색 아이콘 `ic_notification`. iOS: Push Notifications capability, Background Modes 불필요(표시 알림만).
 - 버전: Android `versionCode 26`/`versionName "26.0"`, 앱 상수 `APP_VERSION = 26`, iOS `MARKETING_VERSION 1.2`, `CURRENT_PROJECT_VERSION 1`.
@@ -36,7 +39,7 @@
 - `toWebLink(link: unknown, base = 'https://valanse.kr'): string | null`
 - `buildPushEventScript(detail: PushDetail): string` (`window.dispatchEvent(new CustomEvent('nativePush', {detail: ...}))` 문자열, JSON 이스케이프)
 - `getPermissionStatus(): Promise<'granted'|'denied'|'undetermined'>`, `requestPermission(): Promise<같은 타입>`, `getToken(): Promise<string | null>`, `onTokenRefresh(cb): () => void`
-- 테스트(Firebase 모듈 jest mock): `push_메시지만_파싱한다`, `외부_URL_link는_무시`, `상대경로_link는_전체URL로`, `이벤트_스크립트는_따옴표를_이스케이프`, `이미_거절이면_denied를_보낸다`, `토큰이_바뀌면_다시_보낸다`
+- 테스트(Firebase 모듈 jest mock): `push_메시지만_파싱한다`, `외부_URL_link는_무시`, `상대경로_link는_전체URL로`, `이벤트_스크립트는_따옴표를_이스케이프`, `이미_거절이면_denied를_보낸다`, `토큰이_바뀌면_다시_보낸다`, `getStatus에_토큰도_답한다`
 - [ ] 테스트 작성 → 실패 확인 → 구현 → 통과 → 커밋 `feat: FCM 토큰·알림 권한 브리지 추가`
 
 ### Task N2: 알림 탭 이동과 네이티브 설정
