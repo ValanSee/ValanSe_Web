@@ -33,6 +33,8 @@ export type AnalyticsEventName =
   | 'share_landing'
   /** 투표 후 친구와 선택을 비교해 결과(같음/다름)를 본 경우 */
   | 'share_compare'
+  /** 푸시 알림을 탭해 들어온 경우 (type: daily|comment|reply) */
+  | 'push_open'
 
 type AnalyticsParams = Record<string, string | number | boolean | undefined>
 
