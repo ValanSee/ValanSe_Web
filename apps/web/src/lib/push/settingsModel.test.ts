@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   buildNotificationSettingsView,
+  resolveIsMember,
   toggleNotificationSetting,
 } from './settingsModel'
 
@@ -45,10 +46,16 @@ describe('알림 설정 화면 모델', () => {
       hasToken: true,
       settings: memberSettings,
     }
-    for (const permission of ['denied', 'undetermined', null] as const) {
+    for (const permission of ['denied', 'undetermined'] as const) {
       const view = buildNotificationSettingsView({ ...base, permission })
       expect(view.kind === 'ready' && view.showPermissionNotice).toBe(true)
     }
+    // 앱의 status 응답 전(null)에는 안내를 깜빡이지 않는다
+    const unknown = buildNotificationSettingsView({
+      ...base,
+      permission: null,
+    })
+    expect(unknown.kind === 'ready' && unknown.showPermissionNotice).toBe(false)
     const granted = buildNotificationSettingsView({
       ...base,
       permission: 'granted',
@@ -166,5 +173,37 @@ describe('토글 처리', () => {
     expect(toast).toHaveBeenCalledWith(
       '이 기기는 회원 계정에 연결돼 있어요. 로그인하면 설정할 수 있어요',
     )
+  })
+})
+
+describe('회원 여부 판단', () => {
+  it('로그인_상태면_회원', () => {
+    expect(resolveIsMember({ isLogined: true, hasAccessToken: true })).toBe(
+      'member',
+    )
+  })
+  it('로그인_상태가_아니고_토큰도_없으면_비회원', () => {
+    expect(resolveIsMember({ isLogined: false, hasAccessToken: false })).toBe(
+      'guest',
+    )
+  })
+  it('토큰만_남아_있으면_복구_전이라_판단을_미룬다', () => {
+    expect(resolveIsMember({ isLogined: false, hasAccessToken: true })).toBe(
+      'pending',
+    )
+  })
+})
+
+describe('조회 실패 상태', () => {
+  it('설정이_없고_실패했으면_error', () => {
+    const view = buildNotificationSettingsView({
+      isApp: true,
+      isMember: false,
+      hasToken: true,
+      permission: 'granted',
+      settings: null,
+      loadFailed: true,
+    })
+    expect(view.kind).toBe('error')
   })
 })

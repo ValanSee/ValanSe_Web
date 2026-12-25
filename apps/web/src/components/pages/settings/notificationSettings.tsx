@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Header from '@/components/_shared/header'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toaster'
@@ -17,6 +17,7 @@ import {
 import { readSavedPushToken } from '@/lib/push/registrar'
 import {
   buildNotificationSettingsView,
+  resolveIsMember,
   PERMISSION_NOTICE,
   toggleNotificationSetting,
   type NotificationSettingsView,
@@ -31,6 +32,8 @@ const TITLE = '알림 설정'
 interface ViewProps {
   view: NotificationSettingsView
   onToggle: (key: SettingKey, next: boolean) => void
+  /** 조회 실패 시 다시 시도 */
+  onRetry?: () => void
   /** 저장 중인 항목 (스위치 잠금) */
   busyKey?: SettingKey | null
 }
@@ -39,6 +42,7 @@ interface ViewProps {
 export function NotificationSettingsView({
   view,
   onToggle,
+  onRetry,
   busyKey = null,
 }: ViewProps) {
   return (
@@ -60,6 +64,20 @@ export function NotificationSettingsView({
         <p className="typo-body-b-01 px-5 py-6 text-brand-gray-200">
           불러오는 중이에요
         </p>
+      )}
+      {view.kind === 'error' && (
+        <div className="flex flex-col items-start gap-3 px-5 py-6">
+          <p className="typo-body-b-01 text-brand-gray-200">
+            알림 설정을 불러오지 못했어요
+          </p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="typo-label-02 rounded-lg bg-brand-gray-50 px-4 py-2 text-foreground"
+          >
+            다시 시도
+          </button>
+        </div>
       )}
       {view.kind === 'ready' && (
         <>
@@ -101,7 +119,11 @@ export default function NotificationSettings() {
   const [mounted, setMounted] = useState(false)
   const [isApp, setIsApp] = useState(false)
   const [token, setToken] = useState<string | null>(null)
-  const [isMember, setIsMember] = useState(false)
+  const [hasAccessToken, setHasAccessToken] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  // 조회 세대: 바뀐 뒤에 도착한 이전 토글 응답이 새 상태를 덮지 않게
+  const epochRef = useRef(0)
+  const [reloadCount, setReloadCount] = useState(0)
   const [settings, setSettings] = useState<PushSettings | null>(null)
   const [busyKey, setBusyKey] = useState<SettingKey | null>(null)
 
@@ -109,7 +131,6 @@ export default function NotificationSettings() {
     const supported = isPushSupported()
     setIsApp(supported)
     setToken(readSavedPushToken())
-    setIsMember(!!getAccessToken())
     setMounted(true)
     if (!supported) return
     requestPushStatus()
@@ -119,29 +140,41 @@ export default function NotificationSettings() {
     })
   }, [])
 
+  // 로그인·로그아웃·세션 만료로 바뀔 때마다 토큰 유무를 다시 읽는다
   useEffect(() => {
-    if (isLogined) setIsMember(true)
+    setHasAccessToken(!!getAccessToken())
   }, [isLogined])
 
+  const memberStatus = resolveIsMember({ isLogined, hasAccessToken })
+  const isMember = memberStatus === 'member'
+
+  // 회원 여부가 바뀌면 이전 모양의 설정을 버리고 다시 조회한다.
+  // 복구 전(pending)에는 조회하지 않는다. 늦게 온 이전 응답은 cancelled 로 무시
   useEffect(() => {
-    if (!isApp || !token) return
+    epochRef.current += 1
+    setSettings(null)
+    setLoadFailed(false)
+    setBusyKey(null)
+    if (!isApp || !token || memberStatus === 'pending') return
     let cancelled = false
     getPushSettings(token)
-      .then((s) => !cancelled && setSettings(s))
+      .then((s) => {
+        if (!cancelled) setSettings(s)
+      })
       .catch((e) => {
         console.warn('[push] 알림 설정 조회 실패', e)
-        if (!cancelled)
-          toast('알림 설정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요')
+        if (!cancelled) setLoadFailed(true)
       })
     return () => {
       cancelled = true
     }
-  }, [isApp, token, isMember])
+  }, [isApp, token, memberStatus, reloadCount])
 
   const handleToggle = useCallback(
     async (key: SettingKey, next: boolean) => {
       if (!token || !settings || busyKey) return
       const prev = settings
+      const epoch = epochRef.current
       setSettings({ ...prev, [key]: next }) // 낙관적 반영
       setBusyKey(key)
       const res = await toggleNotificationSetting(
@@ -152,6 +185,7 @@ export default function NotificationSettings() {
           toast: (m) => toast(m),
         },
       )
+      if (epoch !== epochRef.current) return
       setSettings(res.settings)
       setBusyKey(null)
     },
@@ -164,6 +198,7 @@ export default function NotificationSettings() {
     hasToken: !!token,
     permission,
     settings,
+    loadFailed,
   })
   // 마운트 전에는 앱 여부를 몰라 '앱이 아님' 안내가 깜빡이지 않게 비워 둔다
   if (!mounted)
@@ -177,6 +212,7 @@ export default function NotificationSettings() {
     <NotificationSettingsView
       view={view}
       onToggle={handleToggle}
+      onRetry={() => setReloadCount((n) => n + 1)}
       busyKey={busyKey}
     />
   )

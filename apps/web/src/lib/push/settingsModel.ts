@@ -20,6 +20,8 @@ export type NotificationSettingsView =
   /** 앱이지만 기기 토큰을 아직 못 받음 (API 호출 없음) */
   | { kind: 'waiting-token' }
   | { kind: 'loading' }
+  /** 설정 조회 실패 — 다시 시도 버튼 */
+  | { kind: 'error' }
   | { kind: 'ready'; showPermissionNotice: boolean; toggles: SettingToggle[] }
 
 export const PERMISSION_NOTICE = '휴대폰 설정에서 알림을 켜 주세요'
@@ -36,6 +38,22 @@ export interface ViewInput {
   hasToken: boolean
   permission: PushPermission | null
   settings: PushSettings | null
+  /** 설정 조회가 실패한 상태 */
+  loadFailed?: boolean
+}
+
+export type MemberStatus = 'member' | 'guest' | 'pending'
+
+/**
+ * 회원 여부. redux 로그인 상태가 기준이다.
+ * 로그인 상태가 아닌데 토큰이 남아 있으면 앱 시작 복구(AuthBootstrap)가 끝나기 전이라 판단을 미룬다.
+ */
+export function resolveIsMember(input: {
+  isLogined: boolean
+  hasAccessToken: boolean
+}): MemberStatus {
+  if (input.isLogined) return 'member'
+  return input.hasAccessToken ? 'pending' : 'guest'
 }
 
 export function buildNotificationSettingsView(
@@ -44,13 +62,15 @@ export function buildNotificationSettingsView(
   if (!input.isApp) return { kind: 'unsupported' }
   if (!input.hasToken) return { kind: 'waiting-token' }
   const { settings } = input
-  if (!settings) return { kind: 'loading' }
+  if (!settings) return { kind: input.loadFailed ? 'error' : 'loading' }
   const keys: SettingKey[] = input.isMember
     ? ['daily', 'comment', 'reply']
     : ['daily']
   return {
     kind: 'ready',
-    showPermissionNotice: input.permission !== 'granted',
+    // 앱의 status 응답 전(null)에는 깜빡이지 않게 숨긴다
+    showPermissionNotice:
+      input.permission !== null && input.permission !== 'granted',
     toggles: keys.map((key) => ({
       key,
       label: LABELS[key],
