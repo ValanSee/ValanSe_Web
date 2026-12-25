@@ -6,6 +6,7 @@ import { createComment } from '@/api/comment/commentApi'
 import { getAccessToken } from '@/utils/tokenUtils'
 import { useGoToLogin } from '@/hooks/utils/useGoToLogin'
 import { trackEvent } from '@/lib/analytics'
+import { notifyPushPromptTrigger } from '@/lib/push/promptEvents'
 
 interface CommentInputProps {
   voteId: number | string
@@ -42,6 +43,7 @@ export default function CommentInput({
         vote_id: Number(voteId),
         is_reply: Boolean(parentId),
       })
+      notifyPushPromptTrigger('write')
       setContent('')
       onCommentCreated?.()
     } catch (e) {

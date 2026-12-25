@@ -12,6 +12,11 @@ export function setPushPermission(next: PushPermission) {
   listeners.forEach((l) => l())
 }
 
+/** 훅 밖(이벤트 핸들러)에서 읽는 최근 권한 */
+export function getPushPermission(): PushPermission | null {
+  return permission
+}
+
 function subscribe(cb: () => void) {
   listeners.add(cb)
   return () => listeners.delete(cb)

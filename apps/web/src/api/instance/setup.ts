@@ -9,6 +9,7 @@ import { store } from '@/store/store'
 import { logout } from '@/store/slices/authSlice'
 import { entryHrefFromCurrentLocation } from '@/utils/authRedirect'
 import { recordVoteForReview } from '@/utils/storeReview'
+import { notifyPushPromptTrigger } from '@/lib/push/promptEvents'
 
 /**
  * 웹 전용 동작을 @valanse/api 에 주입한다.
@@ -26,5 +27,8 @@ configureApi({
   onReissueRejected: () => {
     window.location.replace(entryHrefFromCurrentLocation())
   },
-  onVoted: () => recordVoteForReview(),
+  onVoted: () => {
+    recordVoteForReview()
+    notifyPushPromptTrigger('vote')
+  },
 })

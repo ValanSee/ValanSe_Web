@@ -35,6 +35,8 @@ export type AnalyticsEventName =
   | 'share_compare'
   /** 푸시 알림을 탭해 들어온 경우 (type: daily|comment|reply) */
   | 'push_open'
+  /** 알림 권한 안내 시트 응답 (kind: daily|comment, result: accept|later|denied) */
+  | 'push_optin'
 
 type AnalyticsParams = Record<string, string | number | boolean | undefined>
 

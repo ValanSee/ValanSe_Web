@@ -4,6 +4,7 @@ import { store } from '../store/store'
 import AuthBootstrap from './authBootstrap'
 import { PostLoginRestore } from './postLoginRestore'
 import { PushRegistrar } from '@/components/_shared/pushRegistrar'
+import { PushPromptHost } from '@/components/_shared/push/pushPromptHost'
 import { Toaster } from '@/components/ui/toaster'
 
 const Providers = ({ children }: { children: React.ReactNode }) => {
@@ -13,6 +14,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
       <AuthBootstrap />
       <PostLoginRestore />
       <PushRegistrar />
+      <PushPromptHost />
       {children}
       <Toaster />
     </Provider>
