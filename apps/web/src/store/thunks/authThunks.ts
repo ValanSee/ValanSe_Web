@@ -12,6 +12,7 @@ import { saveTokens, clearTokens } from '@/utils/tokenUtils'
 import { reissue } from '@/api/auth'
 import { logout as logoutApi } from '@/api/auth'
 import { appleLogin, login } from '@/api/auth'
+import { requestTestLogin } from '@/api/testLogin'
 import { claimAnonymousVotes } from '@/api/votes'
 import { getAnonId } from '@/utils/anonId'
 import { clearCreateDraft } from '@/utils/createDraft'
@@ -68,6 +69,9 @@ export const loginThunk = (code: string, redirectUri: string) =>
 
 export const appleLoginThunk = (request: AppleLoginRequest) =>
   socialLoginThunk(() => appleLogin(request))
+
+/** 테스트 서버 전용 (NEXT_PUBLIC_TEST_LOGIN_ENABLED=true 인 배포에서만 버튼이 보임) */
+export const testLoginThunk = () => socialLoginThunk(requestTestLogin)
 
 export const reissueThunk = () => async (dispatch: AppDispatch) => {
   try {

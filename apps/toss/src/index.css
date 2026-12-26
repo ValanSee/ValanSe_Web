@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* apps/web/src/app/globals.css 의 브랜드 토큰 (라이트 모드만 — 앱인토스 정책) */
+:root {
+  --primary: 265 58% 55%; /* #814acf */
+  --primary-foreground: 0 0% 100%;
+  --color-v50: 263 76.5% 96.7%;
+  --color-v75: 265 71.8% 86.1%;
+  --color-v100: 265 72% 80.4%;
+  --color-v300: 265 71.1% 66.1%;
+  --color-v400: 265 36.4% 46.3%;
+  --color-g50: 0 0% 96.5%;
+  --color-g75: 0 0% 74.9%;
+  --color-g100: 0 0% 51.8%;
+  --color-g200: 0 0% 31%;
+  --color-g500: 0 0% 10.2%;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: hsl(var(--color-g500));
+  font-family:
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}

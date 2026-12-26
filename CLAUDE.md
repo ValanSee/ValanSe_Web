@@ -11,6 +11,6 @@ Claude Code(및 사람 개발자)가 이 저장소에서 작업할 때 따라야
 - **§6** FAQ
 - **§7** 관련 파일 링크
 - **§8** 디자인 토큰 규칙 (`bg-primary` · `bg-brand-*` · `.typo-*` 사용, `[#HEX]` 임의값 금지 — ESLint warn)
-- **§9** 코드 컨벤션 (Conventional Commits · 브랜치/PR · 컴포넌트 · JSX Style)
+- **§9** 코드 컨벤션 (Conventional Commits · 브랜치/PR · 컴포넌트 · API(`packages/api` 단일 출처) · JSX Style)
 
 > 이 파일은 AGENTS.md의 얇은 참조 문서입니다. 규칙 변경은 항상 AGENTS.md 쪽을 수정하세요.
