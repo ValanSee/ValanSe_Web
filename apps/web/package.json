@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint --ext .ts,.tsx .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "format": "prettier --write .",
     "storybook": "storybook dev -p 6006",
     "check:fortunes": "node scripts/check-fortunes.mjs",
@@ -55,6 +56,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-storybook": "^10.4.0",
     "globals": "^16.2.0",
+    "jsdom": "^26.1.0",
     "postcss": "^8",
     "prettier": "^3.5.3",
     "react-markdown": "^10.1.0",
@@ -63,6 +65,7 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^5",
     "typescript-eslint": "^8.32.1",
+    "vitest": "^3.2.4",
     "webpack": "^5.99.9"
   }
 }

@@ -21,6 +21,8 @@ declare global {
     __NATIVE_APPLE_LOGIN__?: boolean
     /** 앱이 네이티브 인앱 리뷰 창을 지원하면 true (utils/storeReview.ts) */
     __NATIVE_REVIEW__?: boolean
+    /** 앱이 푸시 알림(토큰 전달·권한 요청)을 지원하면 true (앱 BRIDGE_SCRIPT 가 주입, lib/push/bridge.ts) */
+    __NATIVE_PUSH__?: boolean
     /** Apple JS (appleid.auth.js) — 웹 Apple 로그인 팝업 */
     AppleID?: {
       auth: {

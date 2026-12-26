@@ -16,6 +16,7 @@ import { DESKTOP_PAGE_COLUMN } from '@/constants/layout'
 import { trackEvent } from '@/lib/analytics'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/components/ui/toaster'
+import { notifyPushPromptTrigger } from '@/lib/push/promptEvents'
 import {
   clearCreateDraft,
   loadCreateDraft,
@@ -193,6 +194,7 @@ const CreatePage = () => {
           has_image: options.some((o) => Boolean(o.imageFile)),
         })
         clearCreateDraft()
+        notifyPushPromptTrigger('write')
         router.push(`/poll/${voteId}?source=create`)
       }
     } catch (e) {

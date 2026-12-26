@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from '@/components/ui/icon'
+import { useIsPushApp } from '@/components/_shared/notificationEntryLink'
 import {
   mySkeletonFor,
   TextSkeleton,
@@ -57,6 +58,7 @@ function MyPage() {
   // 서버 렌더와 첫 렌더를 맞추려고 마운트 후에 앱 여부를 확인한다
   const [inApp, setInApp] = useState(false)
   useEffect(() => setInApp(isAppWebView()), [])
+  const inPushApp = useIsPushApp()
   const pathname = usePathname()
   const dispatch = useAppDispatch()
   const mypageData = useAppSelector((s) => s.member.mypageData)
@@ -248,6 +250,14 @@ function MyPage() {
       {/* 계정 관리 */}
       <section className="flex flex-col gap-1 bg-card px-5 py-4">
         <h2 className="typo-title-03 pb-2 text-brand-gray-200">계정 관리</h2>
+        {inPushApp && (
+          <Link
+            href="/settings/notifications"
+            className="typo-label-02 py-3 text-left text-foreground"
+          >
+            알림 설정
+          </Link>
+        )}
         <Link
           href="/my/blocks"
           className="typo-label-02 py-3 text-left text-foreground"

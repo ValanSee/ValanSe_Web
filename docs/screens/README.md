@@ -27,6 +27,7 @@
 | SCR-MY-EDIT-001 | `/my/edit` | ✓ | [SCR-MY-EDIT-001_my-edit.md](./SCR-MY-EDIT-001_my-edit.md) |
 | SCR-MY-POINT-001 | `/my/point` | ✓ | [SCR-MY-POINT-001_my-point.md](./SCR-MY-POINT-001_my-point.md) |
 | SCR-MY-BLOCKS-001 | `/my/blocks` | ✓ | [SCR-MY-BLOCKS-001_my-blocks.md](./SCR-MY-BLOCKS-001_my-blocks.md) |
+| SCR-SETTINGS-NOTI-001 | `/settings/notifications` | ✗ | [SCR-SETTINGS-NOTI-001_notifications.md](./SCR-SETTINGS-NOTI-001_notifications.md) |
 | SCR-MY-TITLE-001 | `/my/titles` | ✓ | [SCR-MY-TITLE-001_my-titles.md](./SCR-MY-TITLE-001_my-titles.md) |
 | SCR-MY-VOTED-001 | `/my/voted` | ✓ | [SCR-MY-VOTED-001_my-voted.md](./SCR-MY-VOTED-001_my-voted.md) |
 | SCR-POLL-001 | `/poll/[id]` | ✓ | [SCR-POLL-001_poll-detail.md](./SCR-POLL-001_poll-detail.md) |

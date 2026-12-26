@@ -75,6 +75,7 @@
 
 ### 4. 계정 관리
 
+- 알림 설정 → `/settings/notifications` (SCR-SETTINGS-NOTI-001). 앱 WebView(푸시 브리지)에서만, 마운트 후 표시
 - 차단한 사용자 → `/my/blocks` (SCR-MY-BLOCKS-001)
 - 로그아웃 (TODO: 확인)
 - 계정 삭제 → `/account-deletion`

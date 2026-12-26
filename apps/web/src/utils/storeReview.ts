@@ -45,16 +45,19 @@ function readNumber(key: string): number {
 /**
  * 투표가 새로 반영될 때 호출. 누적 횟수가 기준을 넘고 쿨다운이 지났으면 네이티브 리뷰 창을 요청한다.
  * 저장소 접근 실패(사파리 프라이빗 등)는 투표 흐름을 막지 않도록 무시한다.
+ * 이번 투표에서 리뷰 요청을 예약했으면 true (다른 안내 시트와 겹치지 않게 호출부가 쓴다).
  */
-export function recordVoteForReview(now: number = Date.now()) {
-  if (typeof window === 'undefined') return
+export function recordVoteForReview(now: number = Date.now()): boolean {
+  if (typeof window === 'undefined') return false
   try {
     const count = readNumber(VOTE_COUNT_KEY) + 1
     window.localStorage.setItem(VOTE_COUNT_KEY, String(count))
 
-    if (!window.__NATIVE_REVIEW__ || !window.ReactNativeWebView) return
-    if (count < REVIEW_PROMPT_VOTE_THRESHOLD) return
-    if (now - readNumber(LAST_PROMPT_KEY) < REVIEW_PROMPT_COOLDOWN_MS) return
+    if (!window.__NATIVE_REVIEW__ || !window.ReactNativeWebView) return false
+    if (count < REVIEW_PROMPT_VOTE_THRESHOLD) return false
+    if (now - readNumber(LAST_PROMPT_KEY) < REVIEW_PROMPT_COOLDOWN_MS) {
+      return false
+    }
 
     window.localStorage.setItem(LAST_PROMPT_KEY, String(now))
     window.setTimeout(() => {
@@ -63,7 +66,9 @@ export function recordVoteForReview(now: number = Date.now()) {
       )
       trackEvent('store_review_prompt', { vote_count: count })
     }, REVIEW_PROMPT_DELAY_MS)
+    return true
   } catch {
     // 측정·저장 실패는 무시
+    return false
   }
 }

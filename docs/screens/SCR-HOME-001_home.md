@@ -9,7 +9,7 @@
 | 경로 | `/` (2026-10-05 `/main` 에서 이동, 리다이렉트 없음) |
 | 인증 필요 | ✗ (조회는 비로그인 가능, 핫이슈 카드는 비로그인도 바로 투표(비회원 투표), 오늘의 밸런스만 투표 시 로그인 유도) |
 | 작성일 | 2026-05-15 |
-| 최종 수정일 | 2026-12-08 |
+| 최종 수정일 | 2026-12-25 |
 | 관련 디자인 | (Figma 링크) |
 
 ## 🎯 화면 목적
@@ -35,7 +35,7 @@
 
 화면은 위에서부터 다음 섹션으로 구성된다.
 
-0. **상단 헤더**(모바일) — 좌측 로고, 우측 **출석 체크 아이콘**(달력, `/attendance` 링크). 로그인 사용자에게만, 마운트 후에 그린다(SSR·비로그인 마크업에는 없음). 오늘(KST) 미출석이면 아이콘 우상단에 `bg-primary` 점 + `aria-label="출석 체크 — 오늘 미출석"`. 출석 여부는 `useAttendedToday` 가 판단: `sessionStorage` 키 `attendance:{yyyy-MM-dd KST}` = `'1'` 이면 요청 없이 출석 완료, 없으면 `GET /attendance/me?from=오늘&to=오늘` 1회 조회(출석했으면 키 저장). 조회 실패·모름은 점 없음.
+0. **상단 헤더**(모바일) — 좌측 로고, 우측 **알림 설정 벨 아이콘**(앱 WebView 에서만, 회원·비회원 모두, `/settings/notifications` 링크, 마운트 후에 그린다) + **출석 체크 아이콘**(달력, `/attendance` 링크). 로그인 사용자에게만, 마운트 후에 그린다(SSR·비로그인 마크업에는 없음). 오늘(KST) 미출석이면 아이콘 우상단에 `bg-primary` 점 + `aria-label="출석 체크 — 오늘 미출석"`. 출석 여부는 `useAttendedToday` 가 판단: `sessionStorage` 키 `attendance:{yyyy-MM-dd KST}` = `'1'` 이면 요청 없이 출석 완료, 없으면 `GET /attendance/me?from=오늘&to=오늘` 1회 조회(출석했으면 키 저장). 조회 실패·모름은 점 없음.
 0-1. **출석 시트**(2026-12-02, `attendanceSheet.tsx`) — 로그인 + 오늘(KST) 미출석(`useAttendedToday` false 확정) + `localStorage['attendanceSheetDismissed']` 가 오늘 KST 날짜가 아닐 때, 마운트 후 0.8초 뒤 `GET /attendance/me?from=오늘&to=오늘` 로 현황을 받아 하단 시트(`side="bottom"`, PC 는 중앙)로 연다. 현황 조회 실패·이미 출석이면 열지 않는다(이미 출석이면 `markAttendedToday` 로 헤더 점만 끔). SSR·첫 렌더에는 그리지 않음.
    - 내용: `지금 연속 출석 N일째`(0일이면 `오늘부터 연속 출석을 시작해요`), 오늘 출석이 보너스 날이면 `오늘 출석하면 7일 보너스 +5P!`, `출석하기 +1P` 버튼, `오늘은 그만 보기`
    - 출석하기 → `POST /attendance`. 성공 시 `markAttendedToday`(헤더 점 꺼짐) + `오늘 출석 완료` + `+NP 출석 완료`·보너스 칩(기본 포인트 = `reward.point − Σbonuses.point`, 0P 숨김) 표시 후 1.5초 뒤 자동 닫힘. 409 는 현황 재조회 후 출석 완료로 표시, 그 외 오류는 토스트 후 시트 유지
